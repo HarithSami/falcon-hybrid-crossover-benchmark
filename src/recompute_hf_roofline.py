@@ -18,13 +18,13 @@ PEAK_BF16_TFLOPS = 121.0
 
 PROFILES = {
     "tiiuae/Falcon3-7B-Instruct": ArchitectureProfile(
-        "tiiuae/Falcon3-7B-Instruct", "transformer", 7_455_129_600, 2.0, 28, 4, 256, 0
+        "tiiuae/Falcon3-7B-Instruct", "transformer", 7_455_129_600, 2.0, 28, 4, 256, 0, num_q_heads=12
     ),
     "tiiuae/Falcon3-Mamba-7B-Instruct": ArchitectureProfile(
-        "tiiuae/Falcon3-Mamba-7B-Instruct", "mamba", 7_285_350_400, 2.0, 64, 0, 0, 64 * 8192 * (4 + 16) * 2
+        "tiiuae/Falcon3-Mamba-7B-Instruct", "mamba", 7_285_350_400, 2.0, 64, 0, 0, 64 * 8192 * (4 + 16) * 2, num_q_heads=0
     ),
     "tiiuae/Falcon-H1-7B-Instruct": ArchitectureProfile(
-        "tiiuae/Falcon-H1-7B-Instruct", "hybrid", 7_589_838_848, 2.0, 44, 4, 128, 44 * 64 * 64 * (4 + 128) * 2
+        "tiiuae/Falcon-H1-7B-Instruct", "hybrid", 7_589_838_848, 2.0, 44, 2, 128, 44 * 64 * 64 * (4 + 128) * 2, num_q_heads=12
     ),
 }
 
@@ -45,7 +45,7 @@ def main() -> None:
         tps, tps_std = r["decode_tok_per_s"], r.get("decode_tok_per_s_std", 0.0)
         bw = bytes_tok * tps / 1e9
         bw_std = bytes_tok * tps_std / 1e9
-        flops_tok = 2.0 * prof.num_params + 4.0 * prof.num_layers * prof.num_kv_heads * prof.head_dim * avg_seq
+        flops_tok = 2.0 * prof.num_params + 4.0 * prof.num_layers * prof.num_q_heads * prof.head_dim * avg_seq
         tflops = flops_tok * tps / 1e12
         row = dict(r)
         row.update(
