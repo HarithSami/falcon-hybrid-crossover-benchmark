@@ -1,0 +1,237 @@
+[
+  {
+    "arch_label": "Pure Transformer (7B)",
+    "model_id": "tiiuae/Falcon3-7B-Instruct",
+    "model_revision": "1e57a0ecd176c7c139f289c60a74e57f887c3dfb",
+    "context_length": 2048,
+    "max_model_len": 2240,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 119.2,
+    "gpu_free_mib_after_init": 2353.1,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 3130,
+      "block_size": 16,
+      "mamba_page_size_padded": null,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:55:46 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9132 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9268. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:55:46 [kv_cache_utils.py:2327] GPU KV cache size: 50,080 tokens, Maximum concurrency for 2,240 tokens per request: 22.36x"
+    ],
+    "reported_max_concurrency": 22.36,
+    "reported_kv_cache_tokens": 50080,
+    "effective_max_concurrency": 22.36,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Pure Transformer (7B)",
+    "model_id": "tiiuae/Falcon3-7B-Instruct",
+    "model_revision": "1e57a0ecd176c7c139f289c60a74e57f887c3dfb",
+    "context_length": 8192,
+    "max_model_len": 8384,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 100.6,
+    "gpu_free_mib_after_init": 2821.3,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 2858,
+      "block_size": 16,
+      "mamba_page_size_padded": null,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:55:58 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9130 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9270. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:55:58 [kv_cache_utils.py:2327] GPU KV cache size: 45,728 tokens, Maximum concurrency for 8,384 tokens per request: 5.45x"
+    ],
+    "reported_max_concurrency": 5.45,
+    "reported_kv_cache_tokens": 45728,
+    "effective_max_concurrency": 5.45,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Pure Transformer (7B)",
+    "model_id": "tiiuae/Falcon3-7B-Instruct",
+    "model_revision": "1e57a0ecd176c7c139f289c60a74e57f887c3dfb",
+    "context_length": 16384,
+    "max_model_len": 16576,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 133.6,
+    "gpu_free_mib_after_init": 4043.9,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 2162,
+      "block_size": 16,
+      "mamba_page_size_padded": null,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:56:26 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9133 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9267. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:56:26 [kv_cache_utils.py:2327] GPU KV cache size: 34,592 tokens, Maximum concurrency for 16,576 tokens per request: 2.09x"
+    ],
+    "reported_max_concurrency": 2.09,
+    "reported_kv_cache_tokens": 34592,
+    "effective_max_concurrency": 2.09,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Pure SSM / Mamba (7B)",
+    "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+    "model_revision": "79268d5c8e650ec0ec24aad2729bfc906f569580",
+    "context_length": 2048,
+    "max_model_len": 2240,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 115.3,
+    "gpu_free_mib_after_init": 2109.2,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 308,
+      "block_size": 2240,
+      "mamba_page_size_padded": null,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:55:57 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9061 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9339. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:55:57 [kv_cache_utils.py:2327] GPU KV cache size: 689,920 tokens, Maximum concurrency for 2,240 tokens per request: 308.00x"
+    ],
+    "reported_max_concurrency": 308.0,
+    "reported_kv_cache_tokens": 689920,
+    "effective_max_concurrency": 64,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Pure SSM / Mamba (7B)",
+    "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+    "model_revision": "79268d5c8e650ec0ec24aad2729bfc906f569580",
+    "context_length": 8192,
+    "max_model_len": 8384,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 111.0,
+    "gpu_free_mib_after_init": 2219.9,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 302,
+      "block_size": 8384,
+      "mamba_page_size_padded": null,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:55:52 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9061 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9339. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:55:52 [kv_cache_utils.py:2327] GPU KV cache size: 2,531,968 tokens, Maximum concurrency for 8,384 tokens per request: 302.00x"
+    ],
+    "reported_max_concurrency": 302.0,
+    "reported_kv_cache_tokens": 2531968,
+    "effective_max_concurrency": 64,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Pure SSM / Mamba (7B)",
+    "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+    "model_revision": "79268d5c8e650ec0ec24aad2729bfc906f569580",
+    "context_length": 16384,
+    "max_model_len": 16576,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 117.9,
+    "gpu_free_mib_after_init": 2866.2,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 268,
+      "block_size": 16576,
+      "mamba_page_size_padded": null,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:56:02 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9062 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9338. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:56:02 [kv_cache_utils.py:2327] GPU KV cache size: 4,442,368 tokens, Maximum concurrency for 16,576 tokens per request: 268.00x"
+    ],
+    "reported_max_concurrency": 268.0,
+    "reported_kv_cache_tokens": 4442368,
+    "effective_max_concurrency": 64,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Parallel Hybrid (7B)",
+    "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+    "model_revision": "41e72f27effbab80cd45b6e884688452253a3686",
+    "context_length": 2048,
+    "max_model_len": 2240,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 250.1,
+    "gpu_free_mib_after_init": 2296.6,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 73,
+      "block_size": 1568,
+      "mamba_page_size_padded": 1605632,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:58:07 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9061 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9339. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:58:07 [kv_cache_utils.py:2327] GPU KV cache size: 54,506 tokens, Maximum concurrency for 2,240 tokens per request: 24.33x"
+    ],
+    "reported_max_concurrency": 24.33,
+    "reported_kv_cache_tokens": 54506,
+    "effective_max_concurrency": 24.33,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Parallel Hybrid (7B)",
+    "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+    "model_revision": "41e72f27effbab80cd45b6e884688452253a3686",
+    "context_length": 8192,
+    "max_model_len": 8384,
+    "max_num_seqs": 64,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 234.1,
+    "gpu_free_mib_after_init": 2480.6,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 71,
+      "block_size": 1568,
+      "mamba_page_size_padded": 1605632,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 12:57:54 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9061 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9339. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 12:57:54 [kv_cache_utils.py:2327] GPU KV cache size: 85,037 tokens, Maximum concurrency for 8,384 tokens per request: 10.14x"
+    ],
+    "reported_max_concurrency": 10.14,
+    "reported_kv_cache_tokens": 85037,
+    "effective_max_concurrency": 10.14,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Parallel Hybrid (7B)",
+    "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+    "model_revision": "41e72f27effbab80cd45b6e884688452253a3686",
+    "context_length": 16384,
+    "max_model_len": 16576,
+    "max_num_seqs": 58,
+    "gpu_memory_utilization": 0.92,
+    "engine_init_s": 230.3,
+    "gpu_free_mib_after_init": 3290.2,
+    "gpu_total_mib": 22614.2,
+    "cache_config": {
+      "num_gpu_blocks": 59,
+      "block_size": 1568,
+      "mamba_page_size_padded": 1605632,
+      "cache_dtype": "auto"
+    },
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-04 13:14:18 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9064 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9336. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-04 13:14:18 [kv_cache_utils.py:2327] GPU KV cache size: 81,498 tokens, Maximum concurrency for 16,576 tokens per request: 4.92x"
+    ],
+    "reported_max_concurrency": 4.92,
+    "reported_kv_cache_tokens": 81498,
+    "effective_max_concurrency": 4.92,
+    "status": "ok",
+    "first_init_error": "ValueError: max_num_seqs (64) exceeds available Mamba cache blocks (58). Each decode sequence requires one Mamba cache block, so CUDA graph capture cannot proceed. Please lower max_num_seqs to at most 58 or increase gpu_memory_utilization."
+  }
+]
