@@ -38,6 +38,8 @@ All measurements were captured on isolated **NVIDIA L4 GPUs (24 GB GDDR6, 300 GB
 
 This is the **v2 re-run dataset**, superseding earlier preliminary 2-trial runs with $n=5$ independent trials per configuration, full error bounds (mean $\pm$ sample std / standard error), a 24-passage bilingual corpus ($2,179\text{--}4,511$ scored tokens), and a 200-unique-item zero-shot benchmark across 4 domains.
 
+**Phase 2 (2026-12-05)** adds batched `vLLM` 0.32.0 serving on the same L4 under `results/phase2/`: per-model concurrent-sequence capacity at 2K/8K/16K, batch-size sweeps with decode measured by length differencing, identical FLORES+ content in Arabic and English (energy per document; no FLORES+ text is included), online FP8 with and without the Mamba mixer kept in BF16, and HF-eager `torch.profiler` decode traces. Summary in `results/RESULTS.md` §3b.
+
 ---
 
 ## File Inventory & Descriptions
@@ -54,6 +56,13 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 | `results/raw_50hz_crossover_traces.json` | 50 Hz (20 ms interval) time-series power telemetry logs for all crossover benchmark configurations. | JSON list (15 trace objects) |
 | `results/raw_50hz_quant-ablation_traces.json` | 50 Hz time-series power telemetry logs for all quantization ablation configurations. | JSON list (24 trace objects) |
 | `results/raw_50hz_vllm_traces.json` | 50 Hz time-series power telemetry logs for all vLLM CUDA graph runs. | JSON list (9 trace objects) |
+| `results/phase2/e1_capacity.json` | Phase 2 E1: vLLM-reported max concurrent sequences per model at 2K / 8K / 16K (vLLM 0.32.0). | JSON list |
+| `results/phase2/e2_batching.json` (+ `_traces`) | Phase 2 E2: batch-size sweep (prefill-subtraction decode; superseded for decode by E2b) with 50 Hz traces. | JSON object `records` / `failed` |
+| `results/phase2/e2b_decode_diff.json`, `e2b_followup.json` | Phase 2 E2b: decode by 128-vs-64-token length differencing, capacity+1 points, Mamba up to B=256, and repeats in a second container. | JSON object `records` / `failed` |
+| `results/phase2/e3_content_matched.json` | Phase 2 E3: identical FLORES+ content in Arabic and English; energy per document, documents/hour, prompt tokens. Contains no FLORES+ text. | JSON object `records` |
+| `results/phase2/e4_fp8.json`, `e4_fp8_fp8_keep_ssm.json` | Phase 2 E4: online FP8 vs BF16 at 8K (weights, capacity, dtype census, perplexity, decode/end-to-end energy). | JSON list |
+| `results/phase2/e4_eager_profiler_analysis.json` (+ `traces/`) | Phase 2 E4: HF-eager `torch.profiler` decode traces (GPU busy vs idle, kernels per token). `e4_eager_profiler.json` is the uncorrected in-container summary. | JSON list; gzipped Chrome traces |
+| `data/parallel_prompts/manifest.json` | FLORES+ sentence IDs and token counts used to rebuild E3 documents (text is not redistributed). | JSON |
 | `results/plots/` | Publication-ready 2x2 multi-panel plots generated from the benchmark JSONs in both high-res PNG (300 DPI) and vector PDF formats. | PNG and PDF files |
 
 ### Plot Files in `results/plots/`
@@ -61,6 +70,9 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 - `benchmark_quant-ablation_charts.png` / `.pdf`: 2x2 grid displaying (a) Within-model $\Delta$PPL% vs static weight footprint, (b) Token-level logit $\text{KL}(P_{\text{bf16}} \parallel Q)$, (c) 200-item zero-shot probe accuracy, and (d) Total decode energy per token at 8K context.
 - `benchmark_vllm_mfu_charts.png` / `.pdf`: 2x2 grid displaying (a) Decode throughput (vLLM CUDA graphs vs HF eager), (b) GDDR6 Model Bandwidth Utilization (MBU %), (c) Total decode energy per token, and (d) Prefill TTFT.
 - `benchmark_smoke_charts.png`: Initial 1B / 1.5B sanity check summary.
+- `phase2_batching_charts.png` / `.pdf`: Phase 2 (a) decode throughput and (b) decode J/token vs batch size, (c) capacity, (d) decode-only vs end-to-end J/token.
+- `phase2_e3_arabic_english.png` / `.pdf`: Arabic vs English on identical content: energy per document, documents per hour, prompt tokens.
+- `phase2_e4_fp8_profiler.png` / `.pdf`: FP8 weights, capacity, energy, PPL drift; HF-eager GPU busy vs idle per token.
 
 ---
 

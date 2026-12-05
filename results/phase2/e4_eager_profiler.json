@@ -1,0 +1,320 @@
+[
+  {
+    "arch_label": "Pure Transformer (7B)",
+    "model_id": "tiiuae/Falcon3-7B-Instruct",
+    "context_length": 2048,
+    "batch_size": 1,
+    "decode_tokens": 33,
+    "num_trials": 3,
+    "versions": {
+      "torch": "2.5.1+cu124",
+      "transformers": "4.57.6",
+      "cuda": "12.4",
+      "mamba_ssm": "2.3.1",
+      "causal_conv1d": "1.7.0",
+      "flash_attn": "2.8.3.post2"
+    },
+    "unprofiled_tpot_ms": 64.387,
+    "unprofiled_tpot_std_ms": 0.686,
+    "unprofiled_decode_tok_per_s": 15.531,
+    "profiled_decode_steps": 32,
+    "profiled_wall_ms_per_step": 65.468,
+    "gpu_busy_ms_per_step": 64.832,
+    "gpu_busy_fraction_profiled": 0.9903,
+    "gpu_idle_fraction_unprofiled": 0.0,
+    "kernels_per_step": 1217.9,
+    "launch_calls_per_step": 1205.9,
+    "mean_kernel_us": 53.23,
+    "cpu_forward_ms_per_step_profiled": 58.02,
+    "prefill_kernels": 1294,
+    "top_decode_kernels": [
+      {
+        "name": "fwd_step",
+        "count": 32,
+        "total_ms": 2071.46
+      },
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv",
+        "count": 6304,
+        "total_ms": 1794.53
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous ",
+        "count": 1792,
+        "total_ms": 67.81
+      },
+      {
+        "name": "void pytorch_flash::flash_fwd_splitkv_kernel<pytorch_flash::Flash_fwd_kernel_traits<256, 6",
+        "count": 896,
+        "total_ms": 19.59
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native:",
+        "count": 5440,
+        "total_ms": 14.85
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso",
+        "count": 3808,
+        "total_ms": 13.4
+      },
+      {
+        "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<flo",
+        "count": 1824,
+        "total_ms": 7.22
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespa",
+        "count": 1792,
+        "total_ms": 6.27
+      },
+      {
+        "name": "void pytorch_flash::flash_fwd_splitkv_combine_kernel<pytorch_flash::Flash_fwd_kernel_trait",
+        "count": 896,
+        "total_ms": 5.4
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat1",
+        "count": 3584,
+        "total_ms": 5.31
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<c10::BFloat16,",
+        "count": 2720,
+        "total_ms": 4.42
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:",
+        "count": 1888,
+        "total_ms": 3.92
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_t",
+        "count": 1824,
+        "total_ms": 2.72
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::rsqrt_kernel_cuda(at::Tensor",
+        "count": 1824,
+        "total_ms": 2.71
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>",
+        "count": 1824,
+        "total_ms": 2.63
+      }
+    ]
+  },
+  {
+    "arch_label": "Pure SSM / Mamba (7B)",
+    "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+    "context_length": 2048,
+    "batch_size": 1,
+    "decode_tokens": 33,
+    "num_trials": 3,
+    "versions": {
+      "torch": "2.5.1+cu124",
+      "transformers": "4.57.6",
+      "cuda": "12.4",
+      "mamba_ssm": "2.3.1",
+      "causal_conv1d": "1.7.0",
+      "flash_attn": "2.8.3.post2"
+    },
+    "unprofiled_tpot_ms": 143.313,
+    "unprofiled_tpot_std_ms": 4.314,
+    "unprofiled_decode_tok_per_s": 6.978,
+    "profiled_decode_steps": 32,
+    "profiled_wall_ms_per_step": 213.958,
+    "gpu_busy_ms_per_step": 213.433,
+    "gpu_busy_fraction_profiled": 0.9975,
+    "gpu_idle_fraction_unprofiled": 0.0,
+    "kernels_per_step": 2931.9,
+    "launch_calls_per_step": 2795.0,
+    "mean_kernel_us": 72.8,
+    "cpu_forward_ms_per_step_profiled": 211.658,
+    "prefill_kernels": 4104,
+    "top_decode_kernels": [
+      {
+        "name": "fwd_step",
+        "count": 32,
+        "total_ms": 6827.23
+      },
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv",
+        "count": 4128,
+        "total_ms": 1655.34
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x1_tn_align8",
+        "count": 2048,
+        "total_ms": 44.41
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso",
+        "count": 20544,
+        "total_ms": 42.77
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x1_tn_align8",
+        "count": 2048,
+        "total_ms": 38.71
+      },
+      {
+        "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<flo",
+        "count": 8224,
+        "total_ms": 20.39
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:",
+        "count": 8288,
+        "total_ms": 12.95
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::rsqrt_kernel_cuda(at::Tensor",
+        "count": 8224,
+        "total_ms": 9.88
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>",
+        "count": 8224,
+        "total_ms": 9.64
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_t",
+        "count": 8224,
+        "total_ms": 9.62
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::exp_kernel_cuda(at::TensorIt",
+        "count": 2048,
+        "total_ms": 7.26
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::CUDAFunctor_add<float>, at::detai",
+        "count": 2048,
+        "total_ms": 6.84
+      },
+      {
+        "name": "_selective_scan_update_kernel",
+        "count": 2048,
+        "total_ms": 5.82
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::compare_scalar_kernel<long>(",
+        "count": 4127,
+        "total_ms": 5.47
+      },
+      {
+        "name": "Memcpy DtoH (Device -> Pinned)",
+        "count": 4159,
+        "total_ms": 5.39
+      }
+    ]
+  },
+  {
+    "arch_label": "Parallel Hybrid (7B)",
+    "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+    "context_length": 2048,
+    "batch_size": 1,
+    "decode_tokens": 33,
+    "num_trials": 3,
+    "versions": {
+      "torch": "2.5.1+cu124",
+      "transformers": "4.57.6",
+      "cuda": "12.4",
+      "mamba_ssm": "2.3.1",
+      "causal_conv1d": "1.7.0",
+      "flash_attn": "2.8.3.post2"
+    },
+    "unprofiled_tpot_ms": 142.295,
+    "unprofiled_tpot_std_ms": 1.213,
+    "unprofiled_decode_tok_per_s": 7.028,
+    "profiled_decode_steps": 32,
+    "profiled_wall_ms_per_step": 191.976,
+    "gpu_busy_ms_per_step": 191.318,
+    "gpu_busy_fraction_profiled": 0.9966,
+    "gpu_idle_fraction_unprofiled": 0.0,
+    "kernels_per_step": 3109.8,
+    "launch_calls_per_step": 3055.8,
+    "mean_kernel_us": 61.52,
+    "cpu_forward_ms_per_step_profiled": 188.272,
+    "prefill_kernels": 3751,
+    "top_decode_kernels": [
+      {
+        "name": "fwd_step",
+        "count": 32,
+        "total_ms": 6118.54
+      },
+      {
+        "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv",
+        "count": 12704,
+        "total_ms": 1849.19
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous ",
+        "count": 2728,
+        "total_ms": 26.56
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso",
+        "count": 10048,
+        "total_ms": 26.14
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native:",
+        "count": 8544,
+        "total_ms": 16.27
+      },
+      {
+        "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<flo",
+        "count": 4256,
+        "total_ms": 12.62
+      },
+      {
+        "name": "_selective_scan_update_kernel",
+        "count": 1408,
+        "total_ms": 12.14
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<c10::BFloat16,",
+        "count": 9920,
+        "total_ms": 11.43
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::BinaryFunctor<float, float, float",
+        "count": 2816,
+        "total_ms": 9.78
+      },
+      {
+        "name": "void pytorch_flash::flash_fwd_splitkv_kernel<pytorch_flash::Flash_fwd_kernel_traits<128, 6",
+        "count": 1408,
+        "total_ms": 9.59
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat1",
+        "count": 7040,
+        "total_ms": 8.27
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespa",
+        "count": 2904,
+        "total_ms": 7.54
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<c10::BFloat16,",
+        "count": 5664,
+        "total_ms": 7.53
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:",
+        "count": 4320,
+        "total_ms": 7.08
+      },
+      {
+        "name": "void pytorch_flash::flash_fwd_splitkv_combine_kernel<pytorch_flash::Flash_fwd_kernel_trait",
+        "count": 1408,
+        "total_ms": 6.41
+      }
+    ]
+  }
+]

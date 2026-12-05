@@ -30,7 +30,7 @@
       "achieved_mem_bw_gbps": 262.838,
       "mbu_pct": 87.612,
       "mbu_pct_std": 0.0729,
-      "mfu_pct": 0.22,
+      "mfu_pct": 0.224,
       "analytical_persistent_state_mb": 224.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": false,
@@ -45,7 +45,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.22,
+      "achieved_tflops": 0.271
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -77,7 +79,7 @@
       "achieved_mem_bw_gbps": 259.074,
       "mbu_pct": 86.358,
       "mbu_pct_std": 0.1502,
-      "mfu_pct": 0.42,
+      "mfu_pct": 0.435,
       "analytical_persistent_state_mb": 448.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": false,
@@ -92,7 +94,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.42,
+      "achieved_tflops": 0.526
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -124,7 +128,7 @@
       "achieved_mem_bw_gbps": 258.544,
       "mbu_pct": 86.182,
       "mbu_pct_std": 0.2824,
-      "mfu_pct": 0.812,
+      "mfu_pct": 0.842,
       "analytical_persistent_state_mb": 896.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": false,
@@ -139,7 +143,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.812,
+      "achieved_tflops": 1.018
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -171,7 +177,7 @@
       "achieved_mem_bw_gbps": 256.034,
       "mbu_pct": 85.342,
       "mbu_pct_std": 0.1062,
-      "mfu_pct": 1.52,
+      "mfu_pct": 1.571,
       "analytical_persistent_state_mb": 1792.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": false,
@@ -186,7 +192,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.52,
+      "achieved_tflops": 1.901
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -218,7 +226,7 @@
       "achieved_mem_bw_gbps": 250.982,
       "mbu_pct": 83.66,
       "mbu_pct_std": 0.1844,
-      "mfu_pct": 2.678,
+      "mfu_pct": 2.763,
       "analytical_persistent_state_mb": 3584.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": false,
@@ -233,7 +241,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 2.678,
+      "achieved_tflops": 3.343
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -265,7 +275,7 @@
       "achieved_mem_bw_gbps": 233.396,
       "mbu_pct": 77.8,
       "mbu_pct_std": 0.1663,
-      "mfu_pct": 3.178,
+      "mfu_pct": 3.279,
       "analytical_persistent_state_mb": 4928.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": false,
@@ -280,7 +290,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 3.178,
+      "achieved_tflops": 3.967
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -312,7 +324,7 @@
       "achieved_mem_bw_gbps": 149.44,
       "mbu_pct": 49.814,
       "mbu_pct_std": 0.2329,
-      "mfu_pct": 3.222,
+      "mfu_pct": 3.324,
       "analytical_persistent_state_mb": 9856.0,
       "e1_max_concurrency": 22.36,
       "over_capacity": true,
@@ -327,7 +339,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 3.222,
+      "achieved_tflops": 4.022
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -359,7 +373,7 @@
       "achieved_mem_bw_gbps": 262.206,
       "mbu_pct": 87.404,
       "mbu_pct_std": 0.1197,
-      "mfu_pct": 0.22,
+      "mfu_pct": 0.243,
       "analytical_persistent_state_mb": 896.0,
       "e1_max_concurrency": 5.45,
       "over_capacity": false,
@@ -374,7 +388,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.22,
+      "achieved_tflops": 0.293
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -406,7 +422,7 @@
       "achieved_mem_bw_gbps": 257.322,
       "mbu_pct": 85.774,
       "mbu_pct_std": 0.6992,
-      "mfu_pct": 0.4,
+      "mfu_pct": 0.449,
       "analytical_persistent_state_mb": 1792.0,
       "e1_max_concurrency": 5.45,
       "over_capacity": false,
@@ -421,7 +437,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.4,
+      "achieved_tflops": 0.544
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -453,7 +471,7 @@
       "achieved_mem_bw_gbps": 253.708,
       "mbu_pct": 84.57,
       "mbu_pct_std": 0.9351,
-      "mfu_pct": 0.71,
+      "mfu_pct": 0.796,
       "analytical_persistent_state_mb": 3584.0,
       "e1_max_concurrency": 5.45,
       "over_capacity": false,
@@ -468,7 +486,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.71,
+      "achieved_tflops": 0.963
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -500,7 +520,7 @@
       "achieved_mem_bw_gbps": 243.52,
       "mbu_pct": 81.172,
       "mbu_pct_std": 1.0569,
-      "mfu_pct": 0.812,
+      "mfu_pct": 0.909,
       "analytical_persistent_state_mb": 4480.0,
       "e1_max_concurrency": 5.45,
       "over_capacity": false,
@@ -515,7 +535,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.812,
+      "achieved_tflops": 1.1
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -547,7 +569,7 @@
       "achieved_mem_bw_gbps": 151.828,
       "mbu_pct": 50.608,
       "mbu_pct_std": 0.4641,
-      "mfu_pct": 0.816,
+      "mfu_pct": 0.914,
       "analytical_persistent_state_mb": 8960.0,
       "e1_max_concurrency": 5.45,
       "over_capacity": true,
@@ -562,7 +584,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.816,
+      "achieved_tflops": 1.106
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -594,7 +618,7 @@
       "achieved_mem_bw_gbps": 262.21,
       "mbu_pct": 87.402,
       "mbu_pct_std": 0.2607,
-      "mfu_pct": 0.22,
+      "mfu_pct": 0.265,
       "analytical_persistent_state_mb": 1792.0,
       "e1_max_concurrency": 2.09,
       "over_capacity": false,
@@ -609,7 +633,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.22,
+      "achieved_tflops": 0.321
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -641,7 +667,7 @@
       "achieved_mem_bw_gbps": 257.3,
       "mbu_pct": 85.768,
       "mbu_pct_std": 0.6211,
-      "mfu_pct": 0.382,
+      "mfu_pct": 0.468,
       "analytical_persistent_state_mb": 3584.0,
       "e1_max_concurrency": 2.09,
       "over_capacity": false,
@@ -656,7 +682,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.382,
+      "achieved_tflops": 0.567
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -688,7 +716,7 @@
       "achieved_mem_bw_gbps": 155.12,
       "mbu_pct": 51.708,
       "mbu_pct_std": 0.0926,
-      "mfu_pct": 0.38,
+      "mfu_pct": 0.47,
       "analytical_persistent_state_mb": 7168.0,
       "e1_max_concurrency": 2.09,
       "over_capacity": true,
@@ -703,7 +731,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.38,
+      "achieved_tflops": 0.568
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -735,7 +765,7 @@
       "achieved_mem_bw_gbps": 254.04,
       "mbu_pct": 84.682,
       "mbu_pct_std": 0.1683,
-      "mfu_pct": 0.21,
+      "mfu_pct": 0.209,
       "analytical_persistent_state_mb": 20.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -750,7 +780,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21,
+      "achieved_tflops": 0.253
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -782,7 +814,7 @@
       "achieved_mem_bw_gbps": 239.732,
       "mbu_pct": 79.91,
       "mbu_pct_std": 0.2386,
-      "mfu_pct": 0.39,
+      "mfu_pct": 0.394,
       "analytical_persistent_state_mb": 40.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -797,7 +829,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.39,
+      "achieved_tflops": 0.477
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -829,7 +863,7 @@
       "achieved_mem_bw_gbps": 240.276,
       "mbu_pct": 80.094,
       "mbu_pct_std": 0.5759,
-      "mfu_pct": 0.784,
+      "mfu_pct": 0.785,
       "analytical_persistent_state_mb": 80.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -844,7 +878,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.784,
+      "achieved_tflops": 0.95
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -876,7 +912,7 @@
       "achieved_mem_bw_gbps": 234.98,
       "mbu_pct": 78.328,
       "mbu_pct_std": 0.1059,
-      "mfu_pct": 1.52,
+      "mfu_pct": 1.519,
       "analytical_persistent_state_mb": 160.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -891,7 +927,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.52,
+      "achieved_tflops": 1.837
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -923,7 +961,7 @@
       "achieved_mem_bw_gbps": 223.936,
       "mbu_pct": 74.648,
       "mbu_pct_std": 0.5533,
-      "mfu_pct": 2.83,
+      "mfu_pct": 2.831,
       "analytical_persistent_state_mb": 320.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -938,7 +976,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 2.83,
+      "achieved_tflops": 3.425
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -970,7 +1010,7 @@
       "achieved_mem_bw_gbps": 197.52,
       "mbu_pct": 65.838,
       "mbu_pct_std": 0.2167,
-      "mfu_pct": 4.784,
+      "mfu_pct": 4.783,
       "analytical_persistent_state_mb": 640.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -985,7 +1025,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 4.784,
+      "achieved_tflops": 5.787
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1017,7 +1059,7 @@
       "achieved_mem_bw_gbps": 172.854,
       "mbu_pct": 57.62,
       "mbu_pct_std": 0.3344,
-      "mfu_pct": 7.718,
+      "mfu_pct": 7.72,
       "analytical_persistent_state_mb": 1280.0,
       "e1_max_concurrency": 308.0,
       "over_capacity": false,
@@ -1032,7 +1074,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 7.718,
+      "achieved_tflops": 9.341
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1064,7 +1108,7 @@
       "achieved_mem_bw_gbps": 253.404,
       "mbu_pct": 84.468,
       "mbu_pct_std": 0.0931,
-      "mfu_pct": 0.21,
+      "mfu_pct": 0.209,
       "analytical_persistent_state_mb": 20.0,
       "e1_max_concurrency": 302.0,
       "over_capacity": false,
@@ -1079,7 +1123,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21,
+      "achieved_tflops": 0.253
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1111,7 +1157,7 @@
       "achieved_mem_bw_gbps": 228.676,
       "mbu_pct": 76.224,
       "mbu_pct_std": 0.9574,
-      "mfu_pct": 0.378,
+      "mfu_pct": 0.376,
       "analytical_persistent_state_mb": 40.0,
       "e1_max_concurrency": 302.0,
       "over_capacity": false,
@@ -1126,7 +1172,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.378,
+      "achieved_tflops": 0.455
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1173,7 +1221,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.756,
+      "achieved_tflops": 0.914
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1205,7 +1255,7 @@
       "achieved_mem_bw_gbps": 222.356,
       "mbu_pct": 74.12,
       "mbu_pct_std": 0.3726,
-      "mfu_pct": 1.438,
+      "mfu_pct": 1.437,
       "analytical_persistent_state_mb": 160.0,
       "e1_max_concurrency": 302.0,
       "over_capacity": false,
@@ -1220,7 +1270,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.438,
+      "achieved_tflops": 1.739
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1252,7 +1304,7 @@
       "achieved_mem_bw_gbps": 204.592,
       "mbu_pct": 68.198,
       "mbu_pct_std": 0.6202,
-      "mfu_pct": 2.584,
+      "mfu_pct": 2.586,
       "analytical_persistent_state_mb": 320.0,
       "e1_max_concurrency": 302.0,
       "over_capacity": false,
@@ -1267,7 +1319,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 2.584,
+      "achieved_tflops": 3.129
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1299,7 +1353,7 @@
       "achieved_mem_bw_gbps": 168.63,
       "mbu_pct": 56.21,
       "mbu_pct_std": 0.1387,
-      "mfu_pct": 4.084,
+      "mfu_pct": 4.083,
       "analytical_persistent_state_mb": 640.0,
       "e1_max_concurrency": 302.0,
       "over_capacity": false,
@@ -1314,7 +1368,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 4.084,
+      "achieved_tflops": 4.941
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1346,7 +1402,7 @@
       "achieved_mem_bw_gbps": 131.376,
       "mbu_pct": 43.79,
       "mbu_pct_std": 0.15,
-      "mfu_pct": 5.87,
+      "mfu_pct": 5.868,
       "analytical_persistent_state_mb": 1280.0,
       "e1_max_concurrency": 302.0,
       "over_capacity": false,
@@ -1361,7 +1417,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 5.87,
+      "achieved_tflops": 7.1
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1393,7 +1451,7 @@
       "achieved_mem_bw_gbps": 254.868,
       "mbu_pct": 84.956,
       "mbu_pct_std": 0.2509,
-      "mfu_pct": 0.21,
+      "mfu_pct": 0.215,
       "analytical_persistent_state_mb": 155.0,
       "e1_max_concurrency": 24.33,
       "over_capacity": false,
@@ -1408,7 +1466,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21,
+      "achieved_tflops": 0.26
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1440,7 +1500,7 @@
       "achieved_mem_bw_gbps": 247.284,
       "mbu_pct": 82.428,
       "mbu_pct_std": 0.1386,
-      "mfu_pct": 0.4,
+      "mfu_pct": 0.411,
       "analytical_persistent_state_mb": 310.1,
       "e1_max_concurrency": 24.33,
       "over_capacity": false,
@@ -1455,7 +1515,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.4,
+      "achieved_tflops": 0.498
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1487,7 +1549,7 @@
       "achieved_mem_bw_gbps": 247.48,
       "mbu_pct": 82.494,
       "mbu_pct_std": 0.3319,
-      "mfu_pct": 0.774,
+      "mfu_pct": 0.799,
       "analytical_persistent_state_mb": 620.1,
       "e1_max_concurrency": 24.33,
       "over_capacity": false,
@@ -1502,7 +1564,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.774,
+      "achieved_tflops": 0.967
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1534,7 +1598,7 @@
       "achieved_mem_bw_gbps": 244.496,
       "mbu_pct": 81.5,
       "mbu_pct_std": 0.9242,
-      "mfu_pct": 1.448,
+      "mfu_pct": 1.492,
       "analytical_persistent_state_mb": 1240.2,
       "e1_max_concurrency": 24.33,
       "over_capacity": false,
@@ -1549,7 +1613,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.448,
+      "achieved_tflops": 1.805
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1581,7 +1647,7 @@
       "achieved_mem_bw_gbps": 237.072,
       "mbu_pct": 79.024,
       "mbu_pct_std": 1.3984,
-      "mfu_pct": 2.53,
+      "mfu_pct": 2.605,
       "analytical_persistent_state_mb": 2480.5,
       "e1_max_concurrency": 24.33,
       "over_capacity": false,
@@ -1596,7 +1662,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 2.53,
+      "achieved_tflops": 3.152
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1628,7 +1696,7 @@
       "achieved_mem_bw_gbps": 232.02,
       "mbu_pct": 77.34,
       "mbu_pct_std": 1.7103,
-      "mfu_pct": 3.374,
+      "mfu_pct": 3.479,
       "analytical_persistent_state_mb": 3720.8,
       "e1_max_concurrency": 24.33,
       "over_capacity": false,
@@ -1643,7 +1711,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 3.374,
+      "achieved_tflops": 4.209
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1675,7 +1745,7 @@
       "achieved_mem_bw_gbps": 154.512,
       "mbu_pct": 51.502,
       "mbu_pct_std": 0.819,
-      "mfu_pct": 3.534,
+      "mfu_pct": 3.644,
       "analytical_persistent_state_mb": 7441.5,
       "e1_max_concurrency": 24.33,
       "over_capacity": true,
@@ -1690,7 +1760,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 3.534,
+      "achieved_tflops": 4.409
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1722,7 +1794,7 @@
       "achieved_mem_bw_gbps": 253.87,
       "mbu_pct": 84.624,
       "mbu_pct_std": 0.1674,
-      "mfu_pct": 0.21,
+      "mfu_pct": 0.233,
       "analytical_persistent_state_mb": 419.0,
       "e1_max_concurrency": 10.14,
       "over_capacity": false,
@@ -1737,7 +1809,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21,
+      "achieved_tflops": 0.282
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1769,7 +1843,7 @@
       "achieved_mem_bw_gbps": 248.524,
       "mbu_pct": 82.842,
       "mbu_pct_std": 0.1165,
-      "mfu_pct": 0.392,
+      "mfu_pct": 0.441,
       "analytical_persistent_state_mb": 838.1,
       "e1_max_concurrency": 10.14,
       "over_capacity": false,
@@ -1784,7 +1858,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.392,
+      "achieved_tflops": 0.534
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1816,7 +1892,7 @@
       "achieved_mem_bw_gbps": 247.798,
       "mbu_pct": 82.602,
       "mbu_pct_std": 0.2773,
-      "mfu_pct": 0.74,
+      "mfu_pct": 0.828,
       "analytical_persistent_state_mb": 1676.1,
       "e1_max_concurrency": 10.14,
       "over_capacity": false,
@@ -1831,7 +1907,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.74,
+      "achieved_tflops": 1.002
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1863,7 +1941,7 @@
       "achieved_mem_bw_gbps": 245.518,
       "mbu_pct": 81.838,
       "mbu_pct_std": 0.2912,
-      "mfu_pct": 1.308,
+      "mfu_pct": 1.466,
       "analytical_persistent_state_mb": 3352.2,
       "e1_max_concurrency": 10.14,
       "over_capacity": false,
@@ -1878,7 +1956,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.308,
+      "achieved_tflops": 1.774
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1910,7 +1990,7 @@
       "achieved_mem_bw_gbps": 231.018,
       "mbu_pct": 77.004,
       "mbu_pct_std": 0.3907,
-      "mfu_pct": 1.462,
+      "mfu_pct": 1.637,
       "analytical_persistent_state_mb": 4190.3,
       "e1_max_concurrency": 10.14,
       "over_capacity": false,
@@ -1925,7 +2005,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.462,
+      "achieved_tflops": 1.981
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1957,7 +2039,7 @@
       "achieved_mem_bw_gbps": 146.362,
       "mbu_pct": 48.786,
       "mbu_pct_std": 0.1205,
-      "mfu_pct": 1.478,
+      "mfu_pct": 1.656,
       "analytical_persistent_state_mb": 8380.6,
       "e1_max_concurrency": 10.14,
       "over_capacity": true,
@@ -1972,7 +2054,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.478,
+      "achieved_tflops": 2.004
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -2004,7 +2088,7 @@
       "achieved_mem_bw_gbps": 254.068,
       "mbu_pct": 84.69,
       "mbu_pct_std": 0.3452,
-      "mfu_pct": 0.21,
+      "mfu_pct": 0.257,
       "analytical_persistent_state_mb": 771.0,
       "e1_max_concurrency": 4.92,
       "over_capacity": false,
@@ -2019,7 +2103,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21,
+      "achieved_tflops": 0.31
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -2051,7 +2137,7 @@
       "achieved_mem_bw_gbps": 247.522,
       "mbu_pct": 82.508,
       "mbu_pct_std": 0.1714,
-      "mfu_pct": 0.384,
+      "mfu_pct": 0.474,
       "analytical_persistent_state_mb": 1542.1,
       "e1_max_concurrency": 4.92,
       "over_capacity": false,
@@ -2066,7 +2152,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.384,
+      "achieved_tflops": 0.573
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -2098,7 +2186,7 @@
       "achieved_mem_bw_gbps": 246.8,
       "mbu_pct": 82.264,
       "mbu_pct_std": 0.4833,
-      "mfu_pct": 0.694,
+      "mfu_pct": 0.856,
       "analytical_persistent_state_mb": 3084.1,
       "e1_max_concurrency": 4.92,
       "over_capacity": false,
@@ -2113,7 +2201,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.694,
+      "achieved_tflops": 1.036
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -2145,7 +2235,7 @@
       "achieved_mem_bw_gbps": 147.94,
       "mbu_pct": 49.312,
       "mbu_pct_std": 0.1293,
-      "mfu_pct": 0.7,
+      "mfu_pct": 0.863,
       "analytical_persistent_state_mb": 6168.2,
       "e1_max_concurrency": 4.92,
       "over_capacity": true,
@@ -2160,7 +2250,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.7,
+      "achieved_tflops": 1.045
     }
   ],
   "failed": []
