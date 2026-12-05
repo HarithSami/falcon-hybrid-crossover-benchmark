@@ -283,7 +283,51 @@ def plot_e4():
     print(f"Saved {out}.png / .pdf")
 
 
+def plot_pareto():
+    """Throughput vs. per-sequence latency (TPOT) from the E2b decode-differencing points.
+    TPOT = 1000 / per-sequence decode tok/s, i.e. the time between output tokens each
+    user sees once decoding is under way (prefill / time-to-first-token excluded)."""
+    _cap, e2 = load()
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.4), sharey=False)
+    for ax, ctx in zip(axes, (2048, 8192, 16384)):
+        for mid, label, color, marker in MODELS:
+            rows = [r for r in series(e2, mid, ctx) if not r.get("over_capacity")]
+            if not rows:
+                continue
+            x = [1000.0 / r["per_seq_decode_tok_per_s"] for r in rows]
+            y = [r["decode_tok_per_s"] for r in rows]
+            ax.plot(x, y, marker=marker, color=color, label=label, lw=1.6, ms=5)
+            for xi, yi, r in zip(x, y, rows):
+                if r["batch_size"] == max(rr["batch_size"] for rr in rows) or r["batch_size"] == 64:
+                    ax.annotate(f"B={r['batch_size']}", (xi, yi), textcoords="offset points",
+                                xytext=(-30, 5) if "Falcon3-7B" in mid else (4, -10), fontsize=7, color=color)
+        for slo in (100, 200):
+            ax.axvline(slo, color="#888888", ls=":", lw=0.9)
+            ax.text(slo, 0.02, f" {slo} ms", fontsize=7, color="#666666", va="bottom",
+                    transform=ax.get_xaxis_transform())
+        ax.set_xscale("log")
+        ax.set_xlim(50, 230)
+        ax.set_xticks([60, 80, 100, 150, 200])
+        ax.set_xticklabels(["60", "80", "100", "150", "200"])
+        ax.set_yscale("log")
+        ax.set_xlabel("Per-sequence time per output token (ms, decode)")
+        ax.set_title(f"{CTX_STYLE[ctx][1]} context")
+    axes[0].set_ylabel("Aggregate decode throughput (tok/s)")
+    axes[0].legend(fontsize=8, loc="upper left")
+    fig.suptitle("Throughput vs. per-user latency, within capacity (vLLM 0.32.0, one L4, BF16; "
+                 "decode by length differencing)", fontsize=11)
+    fig.text(0.5, -0.03, "Up-and-left is better. Dotted lines: example 100 / 200 ms TPOT targets. "
+             "Each point is one batch size B <= capacity; prefill and queueing are not included.",
+             ha="center", va="top", fontsize=8, color="#444444")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    out = OUT.parent / "phase2_throughput_vs_tpot"
+    for ext in ("png", "pdf"):
+        fig.savefig(f"{out}.{ext}", dpi=300 if ext == "png" else None, bbox_inches="tight")
+    print(f"Saved {out}.png / .pdf")
+
+
 if __name__ == "__main__":
     main()
     plot_e3()
     plot_e4()
+    plot_pareto()

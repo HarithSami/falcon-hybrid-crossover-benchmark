@@ -1,0 +1,251 @@
+[
+  {
+    "arch_label": "Pure Transformer (7B)",
+    "model_id": "tiiuae/Falcon3-7B-Instruct",
+    "variant": "gptq_int4",
+    "context_length": 8192,
+    "max_num_seqs": 64,
+    "quant_kwargs": {
+      "model": "{base}-GPTQ-Int4"
+    },
+    "environment": {
+      "model_revision": "1e57a0ecd176c7c139f289c60a74e57f887c3dfb",
+      "vllm_version": "0.32.0",
+      "torch_version": "2.13.0+cu130",
+      "transformers_version": "5.19.0",
+      "cuda_version": "13.0",
+      "nvidia_driver_version": "620.70.06",
+      "gpu_name": "NVIDIA L4",
+      "memory_type": "GDDR6",
+      "peak_mem_bw_gbps": 300.0,
+      "peak_bf16_tflops": 121.0
+    },
+    "checkpoint": "tiiuae/Falcon3-7B-Instruct-GPTQ-Int4",
+    "model_loading_gib": 4.74,
+    "reported_max_concurrency": 15.68,
+    "reported_kv_cache_tokens": 131488,
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-05 22:04:31 [core.py:133] Initializing a V1 LLM engine (v0.32.0) with config: model='tiiuae/Falcon3-7B-Instruct-GPTQ-Int4', speculative_config=None, tokenizer='tiiuae/Falcon3-7B-Instruct-GPTQ-Int4', skip_tokenizer_init=False, tokenizer_mode=auto, revision=main, tokenizer_revision=main, trust_remote_code=True, dtype=torch.bfloat16, max_seq_len=8384, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=auto_gptq, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, max_bytes=None), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=tiiuae/Falcon3-7B-Instruct-GPTQ-Int4, enable_prefix_caching=False, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::qwen4_exp_ple_short_conv', 'vllm::qwen4_exp_qsa_with_output', 'vllm::qwen4_exp_qsa_prepare_with_output', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [8384], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 128, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native']), enable_flashinfer_autotune=True, enable_rocm_segmented_attn_autotune=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, moe_backend='auto', sparse_indexer_topk_backend='auto', linear_backend='auto', linear_backend_per_quant=None)",
+      "(MainProcess pid=2) INFO 12-05 22:05:17 [model_runner.py:424] Model loading took 4.74 GiB memory and 44.319315 seconds",
+      "(MainProcess pid=2) INFO 12-05 22:06:03 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9133 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9267. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-05 22:06:03 [kv_cache_utils.py:2327] GPU KV cache size: 131,488 tokens, Maximum concurrency for 8,384 tokens per request: 15.68x"
+    ],
+    "census": {
+      "param_mib_by_dtype": {
+        "bfloat16": 1635.4,
+        "int32": 3171.0
+      },
+      "fp8_params_in_mamba": 0,
+      "fp8_params_elsewhere": 0,
+      "bf16_mamba_proj_weights": 0
+    },
+    "eval_tokens": 3751,
+    "eval_ppl": 15.2999,
+    "passage_nlls": [
+      3.36203,
+      3.37499,
+      4.3783,
+      3.80173,
+      2.75496,
+      4.19663,
+      3.29643,
+      3.73292,
+      3.69289,
+      4.91717,
+      4.40725,
+      4.11158,
+      2.12154,
+      2.36209,
+      2.22893,
+      2.26229,
+      2.29534,
+      2.22816,
+      2.07492,
+      2.18149,
+      2.10049,
+      2.18234,
+      2.19838,
+      2.30543
+    ],
+    "points": [
+      {
+        "batch_size": 1,
+        "decode_tok_per_s": 46.2703,
+        "decode_tok_per_s_std": 0.4634,
+        "decode_joules_per_token": 1.6122,
+        "decode_joules_per_token_std": 0.0665,
+        "decode_mean_watts": 74.5761,
+        "e2e_joules_per_gen_token": 3.0058,
+        "e2e_joules_per_gen_token_std": 0.003
+      },
+      {
+        "batch_size": 15,
+        "decode_tok_per_s": 197.2863,
+        "decode_tok_per_s_std": 32.3291,
+        "decode_joules_per_token": 0.3655,
+        "decode_joules_per_token_std": 0.0655,
+        "decode_mean_watts": 70.7008,
+        "e2e_joules_per_gen_token": 1.9512,
+        "e2e_joules_per_gen_token_std": 0.0391
+      }
+    ],
+    "num_trials": 3,
+    "short_tokens": 64,
+    "long_tokens": 128,
+    "idle_watts": 16.85,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Pure Transformer (7B)",
+    "model_id": "tiiuae/Falcon3-7B-Instruct",
+    "variant": "awq_int4",
+    "context_length": 8192,
+    "max_num_seqs": 64,
+    "quant_kwargs": {
+      "model": "{base}-AWQ"
+    },
+    "environment": {
+      "model_revision": "1e57a0ecd176c7c139f289c60a74e57f887c3dfb",
+      "vllm_version": "0.32.0",
+      "torch_version": "2.13.0+cu130",
+      "transformers_version": "5.19.0",
+      "cuda_version": "13.0",
+      "nvidia_driver_version": "620.70.06",
+      "gpu_name": "NVIDIA L4",
+      "memory_type": "GDDR6",
+      "peak_mem_bw_gbps": 300.0,
+      "peak_bf16_tflops": 121.0
+    },
+    "checkpoint": "tiiuae/Falcon3-7B-Instruct-AWQ",
+    "model_loading_gib": 4.76,
+    "reported_max_concurrency": 15.68,
+    "reported_kv_cache_tokens": 131472,
+    "log_lines": [
+      "(MainProcess pid=2) INFO 12-05 22:04:34 [core.py:133] Initializing a V1 LLM engine (v0.32.0) with config: model='tiiuae/Falcon3-7B-Instruct-AWQ', speculative_config=None, tokenizer='tiiuae/Falcon3-7B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=main, tokenizer_revision=main, trust_remote_code=True, dtype=torch.bfloat16, max_seq_len=8384, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=auto_awq, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, max_bytes=None), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=tiiuae/Falcon3-7B-Instruct-AWQ, enable_prefix_caching=False, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::qwen4_exp_ple_short_conv', 'vllm::qwen4_exp_qsa_with_output', 'vllm::qwen4_exp_qsa_prepare_with_output', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [8384], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 128, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native']), enable_flashinfer_autotune=True, enable_rocm_segmented_attn_autotune=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, moe_backend='auto', sparse_indexer_topk_backend='auto', linear_backend='auto', linear_backend_per_quant=None)",
+      "(MainProcess pid=2) INFO 12-05 22:05:15 [model_runner.py:424] Model loading took 4.76 GiB memory and 39.297922 seconds",
+      "(MainProcess pid=2) INFO 12-05 22:06:00 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9133 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9267. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.",
+      "(MainProcess pid=2) INFO 12-05 22:06:00 [kv_cache_utils.py:2327] GPU KV cache size: 131,472 tokens, Maximum concurrency for 8,384 tokens per request: 15.68x"
+    ],
+    "census": {
+      "param_mib_by_dtype": {
+        "bfloat16": 1635.4,
+        "int32": 3195.8
+      },
+      "fp8_params_in_mamba": 0,
+      "fp8_params_elsewhere": 0,
+      "bf16_mamba_proj_weights": 0
+    },
+    "eval_tokens": 3751,
+    "eval_ppl": 15.2639,
+    "passage_nlls": [
+      3.38376,
+      3.43161,
+      4.42173,
+      3.75404,
+      2.80766,
+      4.38041,
+      3.32079,
+      3.91479,
+      3.85874,
+      5.08393,
+      4.55128,
+      4.37159,
+      2.04791,
+      2.27446,
+      2.14926,
+      2.289,
+      2.22391,
+      2.2248,
+      2.10718,
+      2.13551,
+      2.0379,
+      2.08619,
+      2.11515,
+      2.28783
+    ],
+    "points": [
+      {
+        "batch_size": 1,
+        "decode_tok_per_s": 46.2081,
+        "decode_tok_per_s_std": 0.4394,
+        "decode_joules_per_token": 1.5148,
+        "decode_joules_per_token_std": 0.065,
+        "decode_mean_watts": 69.9895,
+        "e2e_joules_per_gen_token": 3.085,
+        "e2e_joules_per_gen_token_std": 0.0196
+      },
+      {
+        "batch_size": 15,
+        "decode_tok_per_s": 211.4969,
+        "decode_tok_per_s_std": 40.0284,
+        "decode_joules_per_token": 0.3485,
+        "decode_joules_per_token_std": 0.0596,
+        "decode_mean_watts": 72.1149,
+        "e2e_joules_per_gen_token": 1.9378,
+        "e2e_joules_per_gen_token_std": 0.0111
+      }
+    ],
+    "num_trials": 3,
+    "short_tokens": 64,
+    "long_tokens": 128,
+    "idle_watts": 17.26,
+    "status": "ok"
+  },
+  {
+    "arch_label": "Parallel Hybrid (7B)",
+    "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+    "variant": "gptq_int4",
+    "context_length": 8192,
+    "max_num_seqs": 64,
+    "quant_kwargs": {
+      "model": "{base}-GPTQ-Int4"
+    },
+    "environment": {
+      "model_revision": "41e72f27effbab80cd45b6e884688452253a3686",
+      "vllm_version": "0.32.0",
+      "torch_version": "2.13.0+cu130",
+      "transformers_version": "5.19.0",
+      "cuda_version": "13.0",
+      "nvidia_driver_version": "620.70.06",
+      "gpu_name": "NVIDIA L4",
+      "memory_type": "GDDR6",
+      "peak_mem_bw_gbps": 300.0,
+      "peak_bf16_tflops": 121.0
+    },
+    "checkpoint": "tiiuae/Falcon-H1-7B-Instruct-GPTQ-Int4",
+    "status": "init_failed",
+    "error": "ValidationError: 1 validation error for ModelConfig\n  Value error, User-specified max_model_len (8384) is greater than the derived max_model_len (max_position_embeddings=8192.0 or model_max_length=None in model's config.json). To allow overriding this maximum, set the env var VLLM_ALLOW_LONG_MAX_MODEL_LEN=1. VLLM_ALLOW_LONG_MAX_MODEL_LEN must be used with extreme caution. If the model uses relative position encoding (RoPE), positions exceeding derived_max_model_len lead to nan. If the model uses absolute position encoding, positions exceeding derived_max_model_len will cause a CUDA array out-of-bounds error. [type=value_error, input_value=ArgsKwargs((), {'model': ...nderer_num_workers': 1}), input_type=ArgsKwargs]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error",
+    "log_lines": [],
+    "superseded_by": "gptq_int4_h1ctx"
+  },
+  {
+    "arch_label": "Parallel Hybrid (7B)",
+    "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+    "variant": "gptq_int4_h1ctx",
+    "context_length": 8192,
+    "max_num_seqs": 64,
+    "quant_kwargs": {
+      "model": "{base}-GPTQ-Int4",
+      "hf_overrides": {
+        "max_position_embeddings": 262144
+      }
+    },
+    "environment": {
+      "model_revision": "41e72f27effbab80cd45b6e884688452253a3686",
+      "vllm_version": "0.32.0",
+      "torch_version": "2.13.0+cu130",
+      "transformers_version": "5.19.0",
+      "cuda_version": "13.0",
+      "nvidia_driver_version": "620.70.06",
+      "gpu_name": "NVIDIA L4",
+      "memory_type": "GDDR6",
+      "peak_mem_bw_gbps": 300.0,
+      "peak_bf16_tflops": 121.0
+    },
+    "checkpoint": "tiiuae/Falcon-H1-7B-Instruct-GPTQ-Int4",
+    "status": "init_failed",
+    "error": "ValidationError: 1 validation error for VllmConfig\n  Value error, GPTQ group activation ordering (desc_act=True) is no longer supported. Use a checkpoint with static activation ordering or desc_act=False. [type=value_error, input_value=ArgsKwargs((), {'model_co... 'shutdown_timeout': 0}), input_type=ArgsKwargs]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error",
+    "log_lines": [],
+    "note": "TII H1 GPTQ checkpoints (Int4 and Int8) use desc_act=True, which vLLM 0.32 refuses; not served. Not worked around (disabling act-order would corrupt weights; an older vLLM would break energy comparability)."
+  }
+]

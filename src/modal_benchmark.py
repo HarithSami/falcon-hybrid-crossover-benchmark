@@ -1018,6 +1018,7 @@ def run_gpu_benchmark(
                 "decode_tokens": decode_tokens - 1,
                 "ttft_ms": ttft_m,
                 "ttft_std_ms": ttft_s,
+                "ttft_ms_trials": [round(x, 2) for x in ttft_ms_list],  # added in Phase 2b (H1 TTFT re-run)
                 "decode_tok_per_s": tps_m,
                 "decode_tok_per_s_std": tps_s,
                 "tpot_ms": tpot_m,

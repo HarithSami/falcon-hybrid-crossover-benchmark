@@ -38,7 +38,7 @@ All measurements were captured on isolated **NVIDIA L4 GPUs (24 GB GDDR6, 300 GB
 
 This is the **v2 re-run dataset**, superseding earlier preliminary 2-trial runs with $n=5$ independent trials per configuration, full error bounds (mean $\pm$ sample std / standard error), a 24-passage bilingual corpus ($2,179\text{--}4,511$ scored tokens), and a 200-unique-item zero-shot benchmark across 4 domains.
 
-**Phase 2 (2026-12-05)** adds batched `vLLM` 0.32.0 serving on the same L4 under `results/phase2/`: per-model concurrent-sequence capacity at 2K/8K/16K, batch-size sweeps with decode measured by length differencing, identical FLORES+ content in Arabic and English (energy per document; no FLORES+ text is included), online FP8 with and without the Mamba mixer kept in BF16, and HF-eager `torch.profiler` decode traces. Summary in `results/RESULTS.md` §3b.
+**Phase 2 (2026-12-05)** adds batched `vLLM` 0.32.0 serving on the same L4 under `results/phase2/`: per-model concurrent-sequence capacity at 2K/8K/16K, batch-size sweeps with decode measured by length differencing, identical FLORES+ content in Arabic and English (energy per document; no FLORES+ text is included), online FP8 with and without the Mamba mixer kept in BF16, and HF-eager `torch.profiler` decode traces. **Phase 2b (2026-12-06)** adds capacity sensitivity to the memory budget, TII's official 4-bit checkpoints, an H1 TTFT re-run with per-trial values, and LLM-judge scores for summaries of the E3 documents (scores only: the generated summaries are derived from FLORES+ and are not included). Summary in `results/RESULTS.md` §3b.
 
 ---
 
@@ -62,6 +62,11 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 | `results/phase2/e3_content_matched.json` | Phase 2 E3: identical FLORES+ content in Arabic and English; energy per document, documents/hour, prompt tokens. Contains no FLORES+ text. | JSON object `records` |
 | `results/phase2/e4_fp8.json`, `e4_fp8_fp8_keep_ssm.json` | Phase 2 E4: online FP8 vs BF16 at 8K (weights, capacity, dtype census, perplexity, decode/end-to-end energy). | JSON list |
 | `results/phase2/e4_eager_profiler_analysis.json` (+ `traces/`) | Phase 2 E4: HF-eager `torch.profiler` decode traces (GPU busy vs idle, kernels per token). `e4_eager_profiler.json` is the uncorrected in-container summary. | JSON list; gzipped Chrome traces |
+| `results/phase2/e1b_capacity_sensitivity.json` | Phase 2b: E1 capacity probe repeated at `gpu_memory_utilization` 0.90 and 0.94 (Falcon3-7B, H1). | JSON list |
+| `results/phase2/e4b_int4.json` | Phase 2b: TII's official GPTQ-Int4 / AWQ checkpoints at 8K (same protocol as E4). The two H1 GPTQ rows record why that checkpoint could not be served. | JSON list |
+| `results/phase2/h1_ttft_rerun.json`, `h1_ttft_rerun_run1.json` | Phase 2b: Falcon-H1-7B HF-eager TTFT at 512 / 4096 re-run with the Phase 1 function; the first file includes per-trial TTFT (`ttft_ms_trials`). Decode/energy fields come from a slower host and are not used. | JSON object `records` |
+| `results/phase2/e3b_summary_scores.json` | Phase 2b: LLM-judge (Qwen2.5-72B-Instruct-AWQ) scores 1–5 for faithfulness, coverage, fluency and language of each model's summary of each E3 document, plus finish reason and Arabic-script share. Contains no text. | JSON object `scores` |
+| `results/phase2/phase2b_summary.json` | Phase 2b: aggregated numbers from the files above (`src/analyze_phase2b.py`). | JSON object |
 | `data/parallel_prompts/manifest.json` | FLORES+ sentence IDs and token counts used to rebuild E3 documents (text is not redistributed). | JSON |
 | `results/plots/` | Publication-ready 2x2 multi-panel plots generated from the benchmark JSONs in both high-res PNG (300 DPI) and vector PDF formats. | PNG and PDF files |
 
@@ -73,6 +78,7 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 - `phase2_batching_charts.png` / `.pdf`: Phase 2 (a) decode throughput and (b) decode J/token vs batch size, (c) capacity, (d) decode-only vs end-to-end J/token.
 - `phase2_e3_arabic_english.png` / `.pdf`: Arabic vs English on identical content: energy per document, documents per hour, prompt tokens.
 - `phase2_e4_fp8_profiler.png` / `.pdf`: FP8 weights, capacity, energy, PPL drift; HF-eager GPU busy vs idle per token.
+- `phase2_throughput_vs_tpot.png` / `.pdf`: aggregate decode throughput vs per-sequence time per output token, within capacity, per context.
 
 ---
 
@@ -171,7 +177,8 @@ Array of trace entries logged by `vllm_energy_mfu_profiler.NVMLPowerMonitor`:
 1. **200-Unique-Item Evaluation Benchmark:** Although all 200 questions are distinct across the 4 domains, a 200-item multiple-choice benchmark has a binomial standard error of $\sim 1.7\text{--}3.5\%$ and is intended to detect functional degradation rather than replace multi-thousand-item general capability suites. Continuous token-level KL divergence and corpus perplexity serve as the primary fidelity metrics.
 2. **Analytical MBU Metric:** Model Bandwidth Utilization (MBU %) is computed from an analytical model of weights and persistent state traffic divided by peak hardware bandwidth (300 GB/s). It does not measure raw hardware bus counters and excludes activation and logit memory traffic.
 3. **Container Idle Floor Variation:** Pre-load idle power varied across serverless container allocations from 13.5 W to 35.4 W (post-load idle: 36.1 W to 43.6 W). Consequently, dynamic J/tok (which subtracts pre-load idle) is influenced by container initialization state and is reported only as a secondary metric; total J/tok is the primary metric.
-4. **Batch Size Scope:** All measurements were conducted at batch size 1 (single-stream low-latency decode). Multi-tenant batched throughput and multi-sequence serving dynamics were not evaluated in the crossover sweep.
+4. **Batch Size Scope:** The Phase 1 files are batch size 1. Phase 2 (`results/phase2/`) covers batching with one workload shape: all requests submitted at once, equal lengths, 128 generated tokens. It has no realistic arrival patterns.
+5. **Summary-quality scores (Phase 2b):** one LLM judge, no human validation, Modern Standard Arabic (FLORES+) only, documents built from concatenated unrelated sentences, and summaries capped at 384 tokens.
 
 ---
 

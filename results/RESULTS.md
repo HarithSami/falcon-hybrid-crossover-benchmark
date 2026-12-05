@@ -29,11 +29,13 @@ superseded and several v1 headline claims did NOT replicate — see §6.
 | Falcon3-Mamba-7B | 4096 | 1779.7±3.6 | 9.48±0.02 | 20 | 15648.0 | 7.075±0.045 |
 | Falcon3-Mamba-7B | 8192 | 3605.4±56.5 | 9.51±0.06 | 20 | 17236.1 | 7.035±0.063 |
 | Falcon3-Mamba-7B | 16384 | 7089.0±179.8 | 9.41±0.08 | 20 | 20412.4 | 7.045±0.185 |
-| Falcon-H1-7B | 512 | 258.2±175.4 | 9.02±0.05 | 89 | 14674.1 | 7.044±0.213 |
+| Falcon-H1-7B | 512 | 258.2±175.4† | 9.02±0.05 | 89 | 14674.1 | 7.044±0.213 |
 | Falcon-H1-7B | 2048 | 680.4±12.5 | 9.06±0.08 | 155 | 14902.9 | 7.489±0.115 |
 | Falcon-H1-7B | 4096 | 1593.0±101.3 | 9.11±0.05 | 243 | 15208.0 | 7.604±0.053 |
 | Falcon-H1-7B | 8192 | 3259.3±46.1 | 8.96±0.03 | 419 | 15818.1 | 7.676±0.124 |
 | Falcon-H1-7B | 16384 | 6892.5±73.0 | 9.03±0.07 | 771 | 17038.4 | 7.855±0.138 |
+
+† H1 TTFT std at 512 and 4096 comes from a first-trial cold-shape spike. Re-run with per-trial logging (Phase 2b, §3b): 194.6±5.6 ms at 512 and 1,573.5±7.3 ms at 4096 excluding trial 1. The published n=5 values are left unchanged.
 
 Static weights (MB): Falcon3-7B 14220.4 · Falcon3-Mamba-7B 13896.7 · Falcon-H1-7B 14477.3.
 
@@ -126,7 +128,30 @@ Protocol: synthetic token-ID prompts, all B requests submitted at once, greedy, 
 
 **E4 eager profiler control (HF eager, Phase 1 stack, 2K, B=1):** GPU busy 61 / 64 / 59 ms per token for Falcon3 / H1 / Mamba, while wall time is 64 / 142 / 143 ms: the GPU is **idle 55–59% of each SSM decode step** (5% for Falcon3), waiting on ~3,000 host-issued kernels per token (median 1.6–1.7 µs each). This directly supports the launch-overhead explanation for the eager gap (§3). Host-dependent: this container's eager SSM decode was 7.0 tok/s vs 9.0–9.5 in Phase 1.
 
-Not claimed: anything about TTFT/latency SLOs (the workload submits all requests at once), dialectal Arabic, or quality of generated summaries.
+**Phase 2b follow-ups (2026-12-06; `results/phase2/phase2b_summary.json`, log §2.8):**
+- **Throughput vs per-user TPOT** (`plots/phase2_throughput_vs_tpot.png`, from E2b): within capacity, per-sequence decode TPOT stays 58–90 ms for Falcon3 and H1 at 2K–16K, so capacity (memory), not a 100 ms TPOT target, is the binding limit on one L4. Mamba reaches 103 ms at B=128 and 159–165 ms at B=256 (2K/8K).
+- **Capacity sensitivity:** at `gpu_memory_utilization` 0.90 / 0.92 / 0.94, H1/Falcon3 = 1.07 / 1.09 / 1.10x (2K), 1.87 / 1.86 / 1.87x (8K), 2.35 / 2.35 / 2.32x (16K). Absolute capacities move ~±10–20%; the ratio does not.
+- **Official TII 4-bit checkpoints at 8K:**
+
+| Config | Weights GiB | Capacity | B=1 tok/s | Decode J/tok at cap. | End-to-end J/tok | PPL vs vLLM BF16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Falcon3 GPTQ-Int4 | 4.74 | 15.7 | 46.3 | 0.365 (B=15) | 1.95 | +5.57% |
+| Falcon3 AWQ | 4.76 | 15.7 | 46.2 | 0.348 (B=15) | 1.94 | +5.32% |
+| H1 GPTQ-Int4 / Int8 | — | — | — | — | — | not servable |
+
+  4-bit Falcon3 reaches H1-FP8-level decode energy (0.35–0.37 vs 0.31–0.37 J) at 2.5–4x the perplexity cost, and is worse end-to-end than Falcon3 FP8 (1.94 vs 1.51 J). TII's H1 GPTQ checkpoints use `desc_act=True`, which vLLM 0.32 refuses; the Int4 config also caps `max_position_embeddings` at 8192 (base model: 262,144).
+- **H1 TTFT re-run (HF eager, Phase 1 function, n=5, per-trial):** trial 1 at each new length is a cold-shape spike (677 ms at 512; 1,762 ms at 4096). Excluding it: **194.6 ± 5.6 ms (512)** and **1,573.5 ± 7.3 ms (4096)**. This resolves the Table 1 std (258.2 ± 175.4 and 1,593.0 ± 101.3).
+- **Summary quality (E3b; judge Qwen2.5-72B-Instruct-AWQ; 32 docs per model × language; 1–5; mean):**
+
+| Model | EN faith / cov / fluency | AR faith / cov / fluency / language | AR summaries drifting into English |
+|---|---|---|---:|
+| Falcon3-7B | 4.00 / 3.12 / 5.00 | 3.03 / 1.34 / 4.06 / 4.62 | 0/32 |
+| Falcon-H1-7B | 4.38 / 3.50 / 4.97 | 3.56 / 2.75 / 3.69 / 3.44 | 11/32 |
+| Falcon3-Mamba-7B | 1.62 / 1.53 / 3.06 | 1.19 / 1.09 / 2.28 / 4.91 | 0/32 |
+
+  Same content, every model is worse in Arabic. H1 is the best Arabic summarizer but often switches to English part-way; Falcon3's Arabic summaries mostly restate the opening; Mamba's are not usable on these long documents in either language, so its per-token energy lead on E3 does not come with usable output. One LLM judge, no human check; FLORES+ documents are concatenated unrelated sentences; 384-token cap (hit by 97% of H1/Mamba Arabic outputs).
+
+Not claimed: TTFT/latency under realistic arrivals (all requests are submitted at once; the TPOT plot excludes prefill and queueing), dialectal Arabic, or human-validated summary quality.
 
 ## 4. Idle power reconciliation
 Pre-load idle floor per container: Falcon3 13.5–16.4 W; Mamba 33.4–35.4 W; H1 29.9–35.3 W (varies by container start state). Post-load idle (weights + CUDA context resident): 36.1–43.6 W. Older documents' 16.16 W / 18.28–19.51 W values are from different containers in v1. Because the floor is container-dependent, dynamic J/tok is not compared across models.

@@ -1,0 +1,3270 @@
+{
+  "judge_model": "Qwen/Qwen2.5-72B-Instruct-AWQ",
+  "prompt": "You are grading a summary of a document. The document and the summary are given below.\nThe summary was requested in {lang_name}.\n\nRate the summary on four criteria, each an integer from 1 (very poor) to 5 (excellent):\n- faithfulness: every statement is supported by the document; no invented or wrong facts.\n- coverage: the main points of the document are included.\n- fluency: grammatical, natural {lang_name}; no repetition loops or broken text.\n- language: 5 if the whole summary is in {lang_name}; 1 if it is mostly in another language.\n\nReply with only a JSON object, for example:\n{{\"faithfulness\": 4, \"coverage\": 3, \"fluency\": 5, \"language\": 5}}\n\n<document>\n{document}\n</document>\n\n<summary>\n{summary}\n</summary>",
+  "scores": [
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 0,
+      "lang": "ar",
+      "n_tokens": 167,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 211
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 0,
+      "lang": "en",
+      "n_tokens": 298,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1280
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 1,
+      "lang": "ar",
+      "n_tokens": 40,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 46
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 1,
+      "lang": "en",
+      "n_tokens": 193,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 993
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 2,
+      "lang": "ar",
+      "n_tokens": 131,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 171
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 2,
+      "lang": "en",
+      "n_tokens": 228,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1162
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 3,
+      "lang": "ar",
+      "n_tokens": 34,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 46
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 3,
+      "lang": "en",
+      "n_tokens": 342,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1620
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 4,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 489
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 4,
+      "lang": "en",
+      "n_tokens": 362,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1578
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 5,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 514
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 5,
+      "lang": "en",
+      "n_tokens": 12,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 53
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 6,
+      "lang": "ar",
+      "n_tokens": 45,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 61
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 6,
+      "lang": "en",
+      "n_tokens": 19,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 97
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 7,
+      "lang": "ar",
+      "n_tokens": 191,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 241
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 7,
+      "lang": "en",
+      "n_tokens": 322,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1610
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 8,
+      "lang": "ar",
+      "n_tokens": 91,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 119
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 8,
+      "lang": "en",
+      "n_tokens": 21,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 102
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 9,
+      "lang": "ar",
+      "n_tokens": 20,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 21
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 9,
+      "lang": "en",
+      "n_tokens": 297,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1560
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 10,
+      "lang": "ar",
+      "n_tokens": 75,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 83
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 10,
+      "lang": "en",
+      "n_tokens": 188,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 800
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 11,
+      "lang": "ar",
+      "n_tokens": 315,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 411
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 11,
+      "lang": "en",
+      "n_tokens": 261,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1440
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 12,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 518
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 12,
+      "lang": "en",
+      "n_tokens": 118,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 651
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 13,
+      "lang": "ar",
+      "n_tokens": 81,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 100
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 13,
+      "lang": "en",
+      "n_tokens": 124,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 712
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 14,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 497
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 14,
+      "lang": "en",
+      "n_tokens": 81,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 450
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 15,
+      "lang": "ar",
+      "n_tokens": 191,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 245
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 15,
+      "lang": "en",
+      "n_tokens": 292,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1639
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 16,
+      "lang": "ar",
+      "n_tokens": 62,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 73
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 16,
+      "lang": "en",
+      "n_tokens": 94,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 544
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 17,
+      "lang": "ar",
+      "n_tokens": 151,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 199
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 17,
+      "lang": "en",
+      "n_tokens": 86,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 523
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 18,
+      "lang": "ar",
+      "n_tokens": 94,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 130
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 18,
+      "lang": "en",
+      "n_tokens": 246,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1220
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 19,
+      "lang": "ar",
+      "n_tokens": 240,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 293
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 19,
+      "lang": "en",
+      "n_tokens": 267,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1328
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 0,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 496
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 0,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1789
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 1,
+      "lang": "ar",
+      "n_tokens": 240,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.965,
+      "summary_chars": 314
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 1,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1656
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 2,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.981,
+      "summary_chars": 499
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 2,
+      "lang": "en",
+      "n_tokens": 332,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1606
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 3,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 486
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 3,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1700
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 4,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 476
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 4,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1816
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 5,
+      "lang": "ar",
+      "n_tokens": 91,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 116
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 5,
+      "lang": "en",
+      "n_tokens": 117,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 682
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 6,
+      "lang": "ar",
+      "n_tokens": 57,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 76
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 6,
+      "lang": "en",
+      "n_tokens": 123,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 699
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 7,
+      "lang": "ar",
+      "n_tokens": 5,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 3
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 7,
+      "lang": "en",
+      "n_tokens": 344,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1661
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 8,
+      "lang": "ar",
+      "n_tokens": 77,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 95
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 8,
+      "lang": "en",
+      "n_tokens": 166,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 2,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 704
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 9,
+      "lang": "ar",
+      "n_tokens": 5,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 3
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 9,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2037
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 10,
+      "lang": "ar",
+      "n_tokens": 311,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 413
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 10,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2125
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 11,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 538
+    },
+    {
+      "model_id": "tiiuae/Falcon3-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 11,
+      "lang": "en",
+      "n_tokens": 161,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 941
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 0,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 342
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 0,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2647
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 1,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 360
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 1,
+      "lang": "en",
+      "n_tokens": 111,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 679
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 2,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 360
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 2,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2283
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 3,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 334
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 3,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2051
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 4,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 350
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 4,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2079
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 5,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 406
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 5,
+      "lang": "en",
+      "n_tokens": 138,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 707
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 6,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 358
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 6,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2225
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 7,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 352
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 7,
+      "lang": "en",
+      "n_tokens": 254,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1437
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 8,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 328
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 8,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2251
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 9,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 364
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 9,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2550
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 10,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 346
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 10,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2350
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 11,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 366
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 11,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2423
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 12,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 326
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 12,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2447
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 13,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 365
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 13,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2351
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 14,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 417
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 14,
+      "lang": "en",
+      "n_tokens": 192,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1225
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 15,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 354
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 15,
+      "lang": "en",
+      "n_tokens": 267,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1816
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 16,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 376
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 16,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2443
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 17,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.989,
+      "summary_chars": 349
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 17,
+      "lang": "en",
+      "n_tokens": 95,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 660
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 18,
+      "lang": "ar",
+      "n_tokens": 272,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 259
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 18,
+      "lang": "en",
+      "n_tokens": 253,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1562
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 19,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 331
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 19,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1815
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 0,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 3
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 346
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 0,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2614
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 1,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 341
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 1,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2875
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 2,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 321
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 2,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2345
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 3,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 367
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 3,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 3094
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 4,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 357
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 4,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2608
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 5,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 369
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 5,
+      "lang": "en",
+      "n_tokens": 92,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 649
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 6,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 334
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 6,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2662
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 7,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 333
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 7,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1184
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 8,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 360
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 8,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1907
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 9,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 357
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 9,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2857
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 10,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 2,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 380
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 10,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2823
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 11,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 362
+    },
+    {
+      "model_id": "tiiuae/Falcon3-Mamba-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 11,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 3,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2939
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 0,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 1373
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 0,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1710
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 1,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.919,
+      "summary_chars": 1197
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 1,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1653
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 2,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 2
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.361,
+      "summary_chars": 1558
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 2,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1626
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 3,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 3
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.989,
+      "summary_chars": 1332
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 3,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1651
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 4,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 2,
+        "language": 2
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.589,
+      "summary_chars": 724
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 4,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1608
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 5,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 2
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.793,
+      "summary_chars": 1456
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 5,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1761
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 6,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 1,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 456
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 6,
+      "lang": "en",
+      "n_tokens": 318,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1459
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 7,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.997,
+      "summary_chars": 1437
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 7,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1739
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 8,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1751
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 8,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1634
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 9,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.462,
+      "summary_chars": 1399
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 9,
+      "lang": "en",
+      "n_tokens": 226,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1054
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 10,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.995,
+      "summary_chars": 1168
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 10,
+      "lang": "en",
+      "n_tokens": 366,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1430
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 11,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 1293
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 11,
+      "lang": "en",
+      "n_tokens": 282,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1383
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 12,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.989,
+      "summary_chars": 1304
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 12,
+      "lang": "en",
+      "n_tokens": 180,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 959
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 13,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 1285
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 13,
+      "lang": "en",
+      "n_tokens": 286,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1430
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 14,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 3
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.164,
+      "summary_chars": 1734
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 14,
+      "lang": "en",
+      "n_tokens": 222,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1259
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 15,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 3,
+        "fluency": 3,
+        "language": 3
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.696,
+      "summary_chars": 1458
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 15,
+      "lang": "en",
+      "n_tokens": 167,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 924
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 16,
+      "lang": "ar",
+      "n_tokens": 118,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 463
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 16,
+      "lang": "en",
+      "n_tokens": 285,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1646
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 17,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 3
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.986,
+      "summary_chars": 1371
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 17,
+      "lang": "en",
+      "n_tokens": 166,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 957
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 18,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 3,
+        "language": 2
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.11,
+      "summary_chars": 1801
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 18,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1677
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 19,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 1282
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar4k",
+      "doc_idx": 19,
+      "lang": "en",
+      "n_tokens": 278,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 4,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1408
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 0,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.645,
+      "summary_chars": 1495
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 0,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1698
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 1,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 3,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.989,
+      "summary_chars": 1294
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 1,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 5,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1607
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 2,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.993,
+      "summary_chars": 1397
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 2,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1645
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 3,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 1324
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 3,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 2031
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 4,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.991,
+      "summary_chars": 1296
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 4,
+      "lang": "en",
+      "n_tokens": 211,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1200
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 5,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.949,
+      "summary_chars": 1295
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 5,
+      "lang": "en",
+      "n_tokens": 180,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1061
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 6,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 3,
+        "fluency": 3,
+        "language": 2
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.694,
+      "summary_chars": 1458
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 6,
+      "lang": "en",
+      "n_tokens": 326,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1847
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 7,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.978,
+      "summary_chars": 1343
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 7,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1806
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 8,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 3,
+        "coverage": 2,
+        "fluency": 4,
+        "language": 2
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.69,
+      "summary_chars": 1433
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 8,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1683
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 9,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 2,
+        "coverage": 1,
+        "fluency": 1,
+        "language": 1
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 1.0,
+      "summary_chars": 473
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 9,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1706
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 10,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 4,
+        "language": 4
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.995,
+      "summary_chars": 1328
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 10,
+      "lang": "en",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1621
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 11,
+      "lang": "ar",
+      "n_tokens": 384,
+      "finish_reason": "length",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.979,
+      "summary_chars": 1312
+    },
+    {
+      "model_id": "tiiuae/Falcon-H1-7B-Instruct",
+      "group": "ar16k",
+      "doc_idx": 11,
+      "lang": "en",
+      "n_tokens": 255,
+      "finish_reason": "stop",
+      "judge": {
+        "faithfulness": 4,
+        "coverage": 3,
+        "fluency": 5,
+        "language": 5
+      },
+      "judge_parse_ok": true,
+      "arabic_script_share": 0.0,
+      "summary_chars": 1505
+    }
+  ]
+}
