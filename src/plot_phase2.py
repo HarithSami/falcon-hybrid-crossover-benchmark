@@ -1,0 +1,202 @@
+"""Phase 2 plots: batched vLLM serving on one NVIDIA L4 (E1 capacity + E2 sweep).
+
+Reads results/phase2/e1_capacity.json and results/phase2/e2_batching.json and
+writes results/plots/phase2_batching_charts.{png,pdf}. Colors and markers match
+src/plot_results.py (architecture palette).
+
+Usage: python src/plot_phase2.py
+"""
+import json
+import math
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+
+ROOT = Path(__file__).resolve().parent.parent
+P2 = ROOT / "results" / "phase2"
+OUT = ROOT / "results" / "plots" / "phase2_batching_charts"
+
+MODELS = [  # (model_id, short label, color, marker) -- same palette as plot_results.py
+    ("tiiuae/Falcon3-7B-Instruct", "Falcon3-7B (Transformer)", "#1f77b4", "o"),
+    ("tiiuae/Falcon-H1-7B-Instruct", "Falcon-H1-7B (Hybrid)", "#d62728", "^"),
+    ("tiiuae/Falcon3-Mamba-7B-Instruct", "Falcon3-Mamba-7B (SSM)", "#2ca02c", "s"),
+]
+CTX_STYLE = {2048: ("-", "2K"), 8192: ("--", "8K"), 16384: ("-.", "16K")}  # ":" is reserved for over-capacity connectors
+
+
+def load():
+    cap = json.loads((P2 / "e1_capacity.json").read_text(encoding="utf-8"))
+    # E2b (decode by 128-vs-64-token differencing) supersedes E2's prefill-subtraction numbers.
+    e2 = json.loads((P2 / "e2b_decode_diff.json").read_text(encoding="utf-8"))["records"]
+    return cap, e2
+
+
+def series(e2, mid, ctx):
+    rows = sorted((r for r in e2 if r["model_id"] == mid and r["context_length"] == ctx),
+                  key=lambda r: r["batch_size"])
+    return rows
+
+
+def main():
+    cap, e2 = load()
+    plt.rcParams.update({
+        "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"],
+        "font.size": 10.5, "axes.titlesize": 11, "axes.labelsize": 10.5,
+        "legend.fontsize": 8.8, "axes.grid": True, "grid.alpha": 0.3,
+        "pdf.fonttype": 42, "ps.fonttype": 42,
+    })
+    fig, axes = plt.subplots(2, 2, figsize=(11, 8.2))
+    ax_tps, ax_j, ax_cap, ax_best = axes.ravel()
+
+    # (a) aggregate throughput and (b) J/token vs batch size
+    for mid, label, color, marker in MODELS:
+        for ctx, (ls, _) in CTX_STYLE.items():
+            rows = series(e2, mid, ctx)
+            if not rows:
+                continue
+            for ax, key, skey in ((ax_tps, "decode_tok_per_s", "decode_tok_per_s_std"),
+                                  (ax_j, "decode_joules_per_token", "decode_joules_per_token_std")):
+                fit = [r for r in rows if not r["over_capacity"]]
+                over = [r for r in rows if r["over_capacity"]]
+                ax.errorbar([r["batch_size"] for r in fit], [r[key] for r in fit],
+                            yerr=[r[skey] for r in fit], color=color, ls=ls, marker=marker,
+                            ms=5, lw=1.6, capsize=2)
+                if over:  # dotted connector + hollow marker: requests beyond capacity queue
+                    last = fit[-1]
+                    ax.plot([last["batch_size"], over[0]["batch_size"]], [last[key], over[0][key]],
+                            color=color, ls=":", lw=1.0, alpha=0.7)
+                    ax.plot([r["batch_size"] for r in over], [r[key] for r in over], ls="",
+                            marker=marker, ms=7, mfc="white", mec=color, mew=1.5)
+    for ax in (ax_tps, ax_j):
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([1, 2, 4, 8, 16, 32, 64, 128, 256])
+        ax.set_xticklabels(["1", "2", "4", "8", "16", "32", "64", "128", "256"])
+        ax.set_xlabel("Requests submitted (B); hollow = capacity + 1, so one request queues")
+    ax_tps.set_yscale("log")
+    ax_tps.set_ylabel("Aggregate decode throughput (tok/s)\n(prefill excluded)")
+    ax_tps.set_title("(a) Throughput vs. batch size")
+    ax_j.set_yscale("log")
+    ax_j.set_ylabel("Decode-only J per generated token\n(total board; prefill excluded)")
+    ax_j.set_title("(b) Decode energy per token vs. batch size")
+
+    # (c) E1 capacity
+    ctxs = [2048, 8192, 16384]
+    width = 0.26
+    for i, (mid, label, color, _) in enumerate(MODELS):
+        vals = []
+        for ctx in ctxs:
+            r = next((r for r in cap if r.get("model_id") == mid and r.get("context_length") == ctx), None)
+            vals.append(r.get("reported_max_concurrency") if r else None)
+        xs = [j + (i - 1) * width for j in range(len(ctxs))]
+        ax_cap.bar(xs, [v or 0 for v in vals], width=width, color=color, alpha=0.85)
+        for x, v in zip(xs, vals):
+            if v:
+                ax_cap.text(x, v * 1.08, f"{v:.3g}", ha="center", va="bottom", fontsize=8)
+    ax_cap.set_yscale("log")
+    ax_cap.set_ylim(1, 900)
+    ax_cap.set_xticks(range(len(ctxs)))
+    ax_cap.set_xticklabels(["2K", "8K", "16K"])
+    ax_cap.set_xlabel("Context length per sequence")
+    ax_cap.set_ylabel("Max concurrent sequences (vLLM-reported)")
+    ax_cap.set_title("(c) Sequences that fit on one L4 (24 GB)")
+
+    # (d) best efficiency at each model's capacity
+    for i, (mid, label, color, _) in enumerate(MODELS):
+        xs, ys, hatch = [], [], []
+        for j, ctx in enumerate(ctxs):
+            rows = [r for r in series(e2, mid, ctx) if not r["over_capacity"]]
+            if not rows:
+                continue
+            best = min(rows, key=lambda r: r["decode_joules_per_token"])
+            xs.append(j + (i - 1) * width)
+            ys.append(best["decode_joules_per_token"])
+            # Mamba 8K stops at B=64 (the B=128/256 job did not complete) and is still
+            # scaling there, so its bar is an upper bound on its best J/token.
+            hatch.append("//" if ("Mamba" in mid and ctx == 8192) else "")
+            # end-to-end: hardware energy of the 128-token run (prefill included) / generated tokens
+            e2e = best["e2e_joules_per_gen_token"]
+            ax_best.plot(xs[-1], e2e, marker="D", ms=6, color="black", zorder=5)
+            ax_best.text(xs[-1] + 0.03, e2e * 1.12, f"{e2e:.2f}", ha="left", va="bottom", fontsize=7.4, fontweight="bold")
+            ax_best.text(xs[-1], ys[-1] * 1.08, f"{ys[-1]:.2f}\nB={best['batch_size']}",
+                         ha="center", va="bottom", fontsize=7.4)
+        for x, y, h in zip(xs, ys, hatch):
+            ax_best.bar(x, y, width=width, color=color, alpha=0.85, hatch=h, edgecolor="white" if not h else "#1a5e1a")
+    ax_best.set_yscale("log")
+    ax_best.set_ylim(0.025, 12)
+    ax_best.set_xticks(range(len(ctxs)))
+    ax_best.set_xticklabels(["2K", "8K", "16K"])
+    ax_best.set_xlabel("Context length per sequence")
+    ax_best.set_ylabel("J per generated token at best B")
+    ax_best.set_title("(d) Bars: decode-only.  diamonds: end-to-end (incl. prefill)")
+
+    handles = [Line2D([], [], color=c, marker=m, ls="-", label=l) for _, l, c, m in MODELS]
+    handles += [Line2D([], [], color="#333333", ls=ls, label=f"{name} context") for ls, name in CTX_STYLE.values()]
+    handles += [Line2D([], [], color="#333333", marker="o", ls="", mfc="white", label="Over capacity (queued)"),
+                Patch(facecolor="#2ca02c", hatch="//", edgecolor="#1a5e1a", label="Mamba 8K: still scaling at B=64 (upper bound)"),
+                Line2D([], [], color="black", marker="D", ls="", label="End-to-end J/token (incl. prefill)")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.045))
+    fig.suptitle("Phase 2: batched vLLM serving on one NVIDIA L4 (BF16, vLLM 0.32.0; decode = 128- minus 64-token runs; n=5, Mamba n=3)",
+                 fontsize=11.5)
+    fig.text(0.5, -0.075, "Synthetic prompts, all requests submitted at once, greedy, ignore_eos. Energy from the NVML hardware counter; board power is ~72 W (TDP cap) at every B, so J/token ≈ 72 W / throughput.\n"
+             "Falcon3-Mamba-7B: prefill ~1.4–1.5x slower than Falcon3-7B, and 50% vs. 90% (H1) on the 200-item quality suite. Falcon3-7B at 2K actually fits 23 (vLLM reports 22.4).",
+             ha="center", va="top", fontsize=8.3, color="#444444")
+    fig.tight_layout(rect=(0, 0.04, 1, 0.97))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    for ext in ("png", "pdf"):
+        fig.savefig(f"{OUT}.{ext}", dpi=300 if ext == "png" else None, bbox_inches="tight")
+    print(f"Saved {OUT}.png / .pdf")
+
+
+def plot_e3():
+    """E3: same FLORES+ documents in Arabic and English, all submitted at once."""
+    path = P2 / "e3_content_matched.json"
+    if not path.exists():
+        return
+    rows = json.loads(path.read_text(encoding="utf-8"))["records"]
+    groups = [("ar4k", "20 docs x ~4K Arabic chars"), ("ar16k", "12 docs x ~16K Arabic chars")]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.3))
+    width = 0.26
+    metrics = [
+        ("e2e_j_per_doc", "Energy per document (J)\n(prefill + 128-token summary)", "(a) Energy per document"),
+        ("docs_per_hour", "Documents per hour (one L4)", "(b) Throughput"),
+        ("prompt_tokens_total", "Prompt tokens for the same content", "(c) Tokens needed"),
+    ]
+    for ax, (key, ylabel, title) in zip(axes, metrics):
+        cats = [(g, lang) for g, _ in groups for lang in ("en", "ar")]
+        for i, (mid, label, color, _) in enumerate(MODELS):
+            xs, ys = [], []
+            for j, (g, lang) in enumerate(cats):
+                r = next((r for r in rows if r["model_id"] == mid and r["group"] == g and r["lang"] == lang), None)
+                if r is None:
+                    continue
+                y = r[key] / r["n_docs"] if key == "prompt_tokens_total" else r[key]
+                xs.append(j + (i - 1) * width)
+                ys.append(y)
+                ax.text(xs[-1], y * 1.03, f"{y:,.0f}", ha="center", va="bottom", fontsize=6.8, rotation=90)
+            ax.bar(xs, ys, width=width, color=color, alpha=0.85, label=label)
+        ax.set_xticks(range(len(cats)))
+        ax.set_xticklabels([f"{'English' if l == 'en' else 'Arabic'}\n{g.replace('ar', '~')}" for g, l in cats])
+        ax.set_ylabel(ylabel if key != "prompt_tokens_total" else "Prompt tokens per document")
+        ax.set_title(title)
+        ax.set_ylim(0, max(p.get_height() for p in ax.patches) * 1.3)
+    axes[0].legend(loc="upper left", fontsize=8)
+    fig.suptitle("E3: identical content in English and Arabic (FLORES+ parallel sentences), "
+                 "all documents submitted at once, vLLM 0.32.0 on one NVIDIA L4, n=3", fontsize=11)
+    fig.text(0.5, -0.04, "~4K / ~16K = Arabic characters per document; the English documents carry the same sentences. "
+             "Energy from the NVML hardware counter. Summaries are greedy, ignore_eos, 128 tokens.",
+             ha="center", va="top", fontsize=8.3, color="#444444")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    out = OUT.parent / "phase2_e3_arabic_english"
+    for ext in ("png", "pdf"):
+        fig.savefig(f"{out}.{ext}", dpi=300 if ext == "png" else None, bbox_inches="tight")
+    print(f"Saved {out}.png / .pdf")
+
+
+if __name__ == "__main__":
+    main()
+    plot_e3()
