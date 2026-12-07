@@ -7,6 +7,7 @@
 \usepackage{xcolor}
 \usepackage[font={small},labelfont={bf},skip=6pt]{caption}
 \usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
@@ -318,50 +319,9 @@ When host dispatch overhead is amortized via CUDA graphs in \texttt{vLLM}, \text
 All results above are at $B=1$; Phase~2 asks what changes when many sequences share the GPU. We re-run the triad on the same GPU type under batched \texttt{vLLM} 0.32.0 serving (\texttt{gpu\_memory\_utilization}$=0.92$, \texttt{max\_model\_len}$=N+192$, prefix caching off). \texttt{max\_num\_batched\_tokens} equals \texttt{max\_model\_len}, so the scheduler prefills about one prompt per step. Capacity and batching experiments use synthetic prompts of random token IDs; all $B$ requests are submitted at once with identical lengths, and decoding is greedy with 128 generated tokens. Decode throughput and energy are isolated by \emph{decode-length differencing}: each batch runs the same prompts with 64 and with 128 output tokens, so prefill cancels and the difference is 64 full-batch decode steps. This holds only while $B$ is at most the short run length: with one prefill per step, at larger $B$ the early requests generate part of their extra tokens while later prompts are still prefilling. We therefore re-measured Falcon3-Mamba-7B at $B=128$ and 256 with 320 and 448 output tokens; the earlier 64/128 values there were within 4\% of the re-measured ones, so the bias was small in practice. \emph{End-to-end} J/token divides the whole 128-token run's energy (prefill included) by the generated tokens, so with 2K--16K-token inputs it is dominated by prefill. Energy comes from the NVML hardware counter; $n=5$ (Falcon3, H1) or $n=3$ (Mamba and the experiments below). Reported standard deviations are within one container. Across containers, a configuration change that left the model identical (\texttt{fp8\_keep\_mamba}) moved large-batch throughput by 9\%, and the 8K headline ratio, repeated in three containers, ranged from $1.76$ to $1.81\times$. Board power stays at 70.8--73.0\,W at every point, so J/token $\approx 72\,\text{W}/\text{throughput}$.
 
 \paragraph{Capacity and decode energy.}
-\texttt{vLLM}'s reported concurrency for Falcon3-7B / H1 is 22.4 / 24.3 at 2K, 5.45 / 10.1 at 8K and 2.09 / 4.92 at 16K (H1/Falcon3 $=1.09\times$, $1.86\times$, $2.35\times$); Falcon3-Mamba-7B holds 268--308 sequences at every context. Capacity$+1$ points confirm the limit at 8K and 16K and for H1 at 2K (throughput drops 21--37\%); at 2K Falcon3-7B fits 23, because \texttt{vLLM} sizes capacity at \texttt{max\_model\_len} ($N+192$) rather than the $N+128$ tokens actually used ($B=23$: 0.272\,J/tok, still a tie with H1). At each model's best within-capacity batch, H1's decode energy is $1.81\times$ lower at 8K (0.628 vs.\ 1.137\,J/tok at $B=10$ vs.\ 5) and $1.82\times$ lower at 16K ($B=4$ vs.\ 2), and tied at 2K (Table~\ref{tab:phase2}). This advantage comes from batch size: at equal $B$ the two models are within 0--7\% (8K, $B=4$: 1.252 vs.\ 1.286\,J/tok; 16K, $B=2$: 2.432 vs.\ 2.590; at 2K, $B=16$, Falcon3-7B is 4\% lower). End-to-end, prefill dominates and the gap narrows to $1.16\times$ (8K) and $1.19\times$ (16K); at 2K Falcon3-7B is 7\% lower. Falcon3-Mamba-7B has by far the lowest decode energy at large batch (0.046\,J/tok at 2K and 0.048 at 8K, $B=256$), but its prefill is $1.4$--$1.5\times$ slower per token, so end-to-end it only matches the better attention model (0.620 vs.\ 0.600\,J/tok at 2K; 2.04 vs.\ 2.13 at 8K), and it scores 50\% vs.\ 90\% for H1 on our in-house 200-item benchmark.
+\texttt{vLLM}'s reported concurrency for Falcon3-7B / H1 is 22.4 / 24.3 at 2K, 5.45 / 10.1 at 8K and 2.09 / 4.92 at 16K (H1/Falcon3 $=1.09\times$, $1.86\times$, $2.35\times$); Falcon3-Mamba-7B holds 268--308 sequences at every context. Capacity$+1$ points confirm the limit at 8K and 16K and for H1 at 2K (throughput drops 21--37\%); at 2K Falcon3-7B fits 23, because \texttt{vLLM} sizes capacity at \texttt{max\_model\_len} ($N+192$) rather than the $N+128$ tokens actually used ($B=23$: 0.272\,J/tok, still a tie with H1). At each model's best within-capacity batch, H1's decode energy is $1.81\times$ lower at 8K (0.628 vs.\ 1.137\,J/tok at $B=10$ vs.\ 5) and $1.82\times$ lower at 16K ($B=4$ vs.\ 2), and tied at 2K (Table~\ref{tab:phase2}, Figure~\ref{fig:phase2}). This advantage comes from batch size: at equal $B$ the two models are within 0--7\% (8K, $B=4$: 1.252 vs.\ 1.286\,J/tok; 16K, $B=2$: 2.432 vs.\ 2.590; at 2K, $B=16$, Falcon3-7B is 4\% lower). End-to-end, prefill dominates and the gap narrows to $1.16\times$ (8K) and $1.19\times$ (16K); at 2K Falcon3-7B is 7\% lower. Falcon3-Mamba-7B has by far the lowest decode energy at large batch (0.046\,J/tok at 2K and 0.048 at 8K, $B=256$), but its prefill is $1.4$--$1.5\times$ slower per token, so end-to-end it only matches the better attention model (0.620 vs.\ 0.600\,J/tok at 2K; 2.04 vs.\ 2.13 at 8K), and it scores 50\% vs.\ 90\% for H1 on our in-house 200-item benchmark.
 
-\paragraph{Same content in Arabic and English.}
-J/token is not comparable across tokenizers: H1 needs $2.9\times$ fewer tokens than Falcon3-7B for the same Arabic text on our 24-passage corpus, and $2.7\times$ fewer on FLORES+. We therefore built content-matched documents from FLORES+ parallel sentences (20 documents of $\sim$4K Arabic characters and 12 of $\sim$16K, with the English side using the same sentence IDs) and asked each model to summarize every document in its own language, all documents submitted at once. On the $\sim$16K Arabic group H1 uses 166\,J per document vs.\ 502 for Falcon3-7B ($3.0\times$) and 586 for Mamba, and serves 1,561 documents/hour vs.\ 514 and 440; on the same content in English the models are near parity (149 / 179 / 173\,J). Two mechanisms compound: H1's tokenizer needs 4,636 tokens per $\sim$16K-character Arabic document vs.\ 12,487 (Falcon3) and 16,350 (Mamba), and shorter sequences plus smaller per-sequence state let more documents run concurrently. Each document generates a fixed 128 tokens, which is about $3\times$ more Arabic text for H1 than for Falcon3-7B (6,111 vs.\ 1,984 characters on the $\sim$16K group), so the per-document comparison does not penalize H1 for output length.
-
-\paragraph{FP8 with the Mamba branch protected.}
-\texttt{vLLM}'s online \texttt{fp8\_per\_tensor} (W8A8) halves the weights of Falcon3-7B (13.93$\to$7.75\,GiB) and H1 (14.23$\to$8.06\,GiB), more than doubling 8K capacity to 12.0 and 23.0 (Table~\ref{tab:phase2}). Because Falcon3-7B gains more from the freed KV memory, FP8 erases H1's end-to-end lead at 8K (1.51 vs.\ 1.52--1.57\,J/tok), although at capacity H1 keeps $1.3$--$1.6\times$ lower decode energy ($B=23$ or 20 vs.\ 12) and $\sim1.8\times$ the capacity. Excluding H1's Mamba-2 mixer projections from FP8 (\texttt{ignore=["*.mixer.*"]}) costs 1.08\,GiB and lowers perplexity drift from $+2.05\%$ to $+1.31\%$, about a third. On per-passage means the drift is $2.54\%$ vs.\ $1.53\%$ (paired difference $1.00 \pm 0.54$ points, 14 of 24 passages better), which is suggestive rather than significant. The protected variant is 11\% slower at $B=1$ (23.1 vs.\ 26.1\,tok/s); at capacity the two are within container-to-container noise. This is the fused-kernel counterpart of the NF4 result in Section~\ref{sec:quant}. \texttt{vLLM}'s online FP8 quantizes no layers of Falcon3-Mamba-7B. Perplexity was computed with \texttt{vLLM} prompt log-probabilities on the 24-passage corpus; the BF16 engines reproduce the Hugging Face values within 0.5\%.
-
-\paragraph{Direct measurement of eager launch overhead.}
-A \texttt{torch.profiler} trace on the exact Phase~1 Hugging Face stack (2K, $B=1$) shows that per decoded token the GPU executes 59--64\,ms of kernels for all three models, close to their \texttt{vLLM} CUDA-graph step time (58--61\,ms). For Falcon3-7B that is 95\% of the step; for Mamba and H1 the step takes 142--143\,ms, leaving the GPU idle 55--59\% of the time while the host issues $\sim$2,800--3,100 kernels per token (median 1.6--1.7\,$\mu$s each). This directly supports the launch-overhead explanation (Section~\ref{sec:discussion_launch}). The idle share depends on the host CPU: on the profiling host eager SSM decode ran at 7.0\,tok/s, against 9.0--9.5 in Phase~1. With Phase~1's step time ($\sim$106\,ms) and the same 59--64\,ms of kernels, the GPU would be idle about 40--45\% of each step. For Falcon3-7B the host needs about as long to issue its $\sim$1,200 launches per token as the GPU needs to run them, so it too sits near the launch-bound edge in eager mode.
-
-\paragraph{Robustness, latency, and official 4-bit checkpoints.}
-The capacity ratio does not depend on the memory budget: at \texttt{gpu\_memory\_utilization} 0.90 / 0.92 / 0.94, H1/Falcon3 is $1.87/1.86/1.87\times$ at 8K and $2.35/2.35/2.32\times$ at 16K, while absolute capacities move by $\sim$10--20\%. Within capacity, the steady-state decode step (after all prompts are prefilled) stays at 58--90\,ms for Falcon3-7B and H1 at every context (Figure~\ref{fig:tpot}), so on one L4 memory capacity binds before a 100\,ms per-token target does; Falcon3-Mamba-7B's step reaches 162--170\,ms at $B=256$. Inter-token stalls while other requests prefill are not captured: in this all-at-once workload, requests that have started decoding wait 0.6--5.4\,s for a token while later prompts are prefilled, which is the problem chunked-prefill schedulers address~\cite{agrawal_sarathi_2024}. TII's official 4-bit Falcon3-7B checkpoints (GPTQ-Int4 and AWQ, group size 128) fit 15.7 sequences at 8K and reach 0.35--0.37\,J/tok decode at $B=15$, in the range of H1 FP8 (0.31--0.37), but at $+5.3$--$5.6\%$ perplexity versus $+1.3$--$2.1\%$, and end-to-end they are worse than Falcon3 FP8 (1.94 vs.\ 1.51\,J/tok). TII's Falcon-H1-7B GPTQ checkpoints (Int4 and Int8) could not be served: they use act-order (\texttt{desc\_act=True}), which \texttt{vLLM} 0.32 rejects, and the Int4 configuration declares an 8,192-token maximum position (262,144 for the base model). We did not work around this; a self-quantized 4-bit H1 with the Mamba branch protected is left to future work.
-
-\paragraph{Quality of the generated summaries.}
-Energy per document is only meaningful if the output is usable. Each model summarized all 64 content-matched documents with its chat template (greedy, up to 384 tokens, summary requested in the document's language), and \texttt{Qwen2.5-72B-Instruct-AWQ} scored each summary against its document from 1 to 5 (Table~\ref{tab:phase2b_quality}). Every model scores lower in Arabic than on the same English content, most visibly in coverage, but the output cap confounds this comparison. The cap is in tokens, so it allows about 490 Arabic characters for Falcon3-7B and 380 for Mamba against about 1,800 English characters; the judge was not told about the cap; and H1 reached it in 97\% of its Arabic summaries against 53\% in English (Mamba 97\% vs.\ 75\%, Falcon3-7B 28\% vs.\ 19\%). H1 has the highest Arabic coverage (2.75 vs.\ 1.34 for Falcon3-7B), but its faithfulness lead (3.56 vs.\ 3.03) is within about 1.6 combined standard errors, Falcon3-7B scores higher on Arabic fluency and language consistency, and 11 of H1's 32 Arabic summaries switch into English part-way. Falcon3-7B's Arabic summaries mostly restate the opening paragraph and usually stop before the cap. Falcon3-Mamba-7B scores at most 1.6/5 on faithfulness in both languages, so its low per-token energy does not translate into useful output on this task. These are single-judge scores without human validation, and FLORES+ documents are concatenations of unrelated sentences.
-
-\begin{figure}[t!]
-\centering
-\includeresultfigure[width=0.92\textwidth]{phase2_throughput_vs_tpot.pdf}
-\caption{Aggregate decode throughput vs.\ steady-state time per output token (after all prompts are prefilled) for every within-capacity batch size, by length differencing. Stalls while other requests prefill are not included. Falcon3-Mamba-7B $B=128$ and 256 use 320/448 output tokens.}
-\label{fig:tpot}
-\end{figure}
-
-\begin{table}[t!]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{6pt}
-\caption{Summary quality on the content-matched FLORES+ documents (LLM judge \texttt{Qwen2.5-72B-Instruct-AWQ}, 1--5, mean over 32 documents per cell; SE $\le 0.29$). Drift: Arabic summaries whose Arabic-script share is below 0.8.}
-\label{tab:phase2b_quality}
-\begin{tabular}{lrrrrrrr}
-\toprule
- & \multicolumn{3}{c}{\textbf{English}} & \multicolumn{4}{c}{\textbf{Arabic}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-8}
-\textbf{Model} & \textbf{Faith.} & \textbf{Cover.} & \textbf{Fluency} & \textbf{Faith.} & \textbf{Cover.} & \textbf{Fluency} & \textbf{Drift} \\
-\midrule
-Falcon3-7B & 4.00 & 3.12 & 5.00 & 3.03 & 1.34 & 4.06 & 0/32 \\
-Falcon-H1-7B & 4.38 & 3.50 & 4.97 & 3.56 & 2.75 & 3.69 & 11/32 \\
-Falcon3-Mamba-7B & 1.62 & 1.53 & 3.06 & 1.19 & 1.09 & 2.28 & 0/32 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t!]
+\begin{table}[tbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -388,26 +348,67 @@ Falcon3-Mamba-7B & 1.62 & 1.53 & 3.06 & 1.19 & 1.09 & 2.28 & 0/32 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t!]
+\begin{figure}[tbp]
 \centering
 \includeresultfigure[width=0.92\textwidth]{phase2_batching_charts.pdf}
 \caption{Phase 2 batched serving on one L4. (a) Decode throughput and (b) decode J/token vs.\ batch size (length differencing; dotted connectors mark over-capacity points; Mamba $B>64$ re-measured with 320/448 output tokens); (c) \texttt{vLLM}-reported capacity; (d) decode-only vs.\ end-to-end J/token at each model's best batch.}
 \label{fig:phase2}
 \end{figure}
 
-\begin{figure}[t!]
+\paragraph{Same content in Arabic and English.}
+J/token is not comparable across tokenizers: H1 needs $2.9\times$ fewer tokens than Falcon3-7B for the same Arabic text on our 24-passage corpus, and $2.7\times$ fewer on FLORES+. We therefore built content-matched documents from FLORES+ parallel sentences (20 documents of $\sim$4K Arabic characters and 12 of $\sim$16K, with the English side using the same sentence IDs) and asked each model to summarize every document in its own language, all documents submitted at once. On the $\sim$16K Arabic group (Figure~\ref{fig:phase2_e3}) H1 uses 166\,J per document vs.\ 502 for Falcon3-7B ($3.0\times$) and 586 for Mamba, and serves 1,561 documents/hour vs.\ 514 and 440; on the same content in English the models are near parity (149 / 179 / 173\,J). Two mechanisms compound: H1's tokenizer needs 4,636 tokens per $\sim$16K-character Arabic document vs.\ 12,487 (Falcon3) and 16,350 (Mamba), and shorter sequences plus smaller per-sequence state let more documents run concurrently. Each document generates a fixed 128 tokens, which is about $3\times$ more Arabic text for H1 than for Falcon3-7B (6,111 vs.\ 1,984 characters on the $\sim$16K group), so the per-document comparison does not penalize H1 for output length.
+
+\begin{figure}[tbp]
 \centering
 \includeresultfigure[width=0.98\textwidth]{phase2_e3_arabic_english.pdf}
 \caption{Identical FLORES+ content in English and Arabic, all documents submitted at once ($n=3$). (a) Energy per document, (b) documents per hour, (c) prompt tokens per document.}
 \label{fig:phase2_e3}
 \end{figure}
 
-\begin{figure}[t!]
+\paragraph{FP8 with the Mamba branch protected.}
+\texttt{vLLM}'s online \texttt{fp8\_per\_tensor} (W8A8) halves the weights of Falcon3-7B (13.93$\to$7.75\,GiB) and H1 (14.23$\to$8.06\,GiB), more than doubling 8K capacity to 12.0 and 23.0 (Table~\ref{tab:phase2}, Figure~\ref{fig:phase2_e4}a--e). Because Falcon3-7B gains more from the freed KV memory, FP8 erases H1's end-to-end lead at 8K (1.51 vs.\ 1.52--1.57\,J/tok), although at capacity H1 keeps $1.3$--$1.6\times$ lower decode energy ($B=23$ or 20 vs.\ 12) and $\sim1.8\times$ the capacity. Excluding H1's Mamba-2 mixer projections from FP8 (\texttt{ignore=["*.mixer.*"]}) costs 1.08\,GiB and lowers perplexity drift from $+2.05\%$ to $+1.31\%$, about a third. On per-passage means the drift is $2.54\%$ vs.\ $1.53\%$ (paired difference $1.00 \pm 0.54$ points, 14 of 24 passages better), which is suggestive rather than significant. The protected variant is 11\% slower at $B=1$ (23.1 vs.\ 26.1\,tok/s); at capacity the two are within container-to-container noise. This is the fused-kernel counterpart of the NF4 result in Section~\ref{sec:quant}. \texttt{vLLM}'s online FP8 quantizes no layers of Falcon3-Mamba-7B. Perplexity was computed with \texttt{vLLM} prompt log-probabilities on the 24-passage corpus; the BF16 engines reproduce the Hugging Face values within 0.5\%.
+
+\paragraph{Direct measurement of eager launch overhead.}
+A \texttt{torch.profiler} trace on the exact Phase~1 Hugging Face stack (2K, $B=1$) shows that per decoded token the GPU executes 59--64\,ms of kernels for all three models (Figure~\ref{fig:phase2_e4}f), close to their \texttt{vLLM} CUDA-graph step time (58--61\,ms). For Falcon3-7B that is 95\% of the step; for Mamba and H1 the step takes 142--143\,ms, leaving the GPU idle 55--59\% of the time while the host issues $\sim$2,800--3,100 kernels per token (median 1.6--1.7\,$\mu$s each). This directly supports the launch-overhead explanation (Section~\ref{sec:discussion_launch}). The idle share depends on the host CPU: on the profiling host eager SSM decode ran at 7.0\,tok/s, against 9.0--9.5 in Phase~1. With Phase~1's step time ($\sim$106\,ms) and the same 59--64\,ms of kernels, the GPU would be idle about 40--45\% of each step. For Falcon3-7B the host needs about as long to issue its $\sim$1,200 launches per token as the GPU needs to run them, so it too sits near the launch-bound edge in eager mode.
+
+\begin{figure}[tbp]
 \centering
 \includeresultfigure[width=\textwidth]{phase2_e4_fp8_profiler.pdf}
 \caption{(a--e) Online FP8 at 8K in \texttt{vLLM}: weights, capacity, decode and end-to-end energy at capacity, perplexity drift. (f) Hugging Face eager decode at 2K, $B=1$: GPU kernel time vs.\ idle time per token.}
 \label{fig:phase2_e4}
 \end{figure}
+
+\paragraph{Robustness, latency, and official 4-bit checkpoints.}
+The capacity ratio does not depend on the memory budget: at \texttt{gpu\_memory\_utilization} 0.90 / 0.92 / 0.94, H1/Falcon3 is $1.87/1.86/1.87\times$ at 8K and $2.35/2.35/2.32\times$ at 16K, while absolute capacities move by $\sim$10--20\%. Within capacity, the steady-state decode step (after all prompts are prefilled) stays at 58--90\,ms for Falcon3-7B and H1 at every context (Figure~\ref{fig:tpot}), so on one L4 memory capacity binds before a 100\,ms per-token target does; Falcon3-Mamba-7B's step reaches 162--170\,ms at $B=256$. Inter-token stalls while other requests prefill are not captured: in this all-at-once workload, requests that have started decoding wait 0.6--5.4\,s for a token while later prompts are prefilled, which is the problem chunked-prefill schedulers address~\cite{agrawal_sarathi_2024}. TII's official 4-bit Falcon3-7B checkpoints (GPTQ-Int4 and AWQ, group size 128) fit 15.7 sequences at 8K and reach 0.35--0.37\,J/tok decode at $B=15$, in the range of H1 FP8 (0.31--0.37), but at $+5.3$--$5.6\%$ perplexity versus $+1.3$--$2.1\%$, and end-to-end they are worse than Falcon3 FP8 (1.94 vs.\ 1.51\,J/tok). TII's Falcon-H1-7B GPTQ checkpoints (Int4 and Int8) could not be served: they use act-order (\texttt{desc\_act=True}), which \texttt{vLLM} 0.32 rejects, and the Int4 configuration declares an 8,192-token maximum position (262,144 for the base model). We did not work around this; a self-quantized 4-bit H1 with the Mamba branch protected is left to future work.
+
+\begin{figure}[tbp]
+\centering
+\includeresultfigure[width=0.92\textwidth]{phase2_throughput_vs_tpot.pdf}
+\caption{Aggregate decode throughput vs.\ steady-state time per output token (after all prompts are prefilled) for every within-capacity batch size, by length differencing. Stalls while other requests prefill are not included. Falcon3-Mamba-7B $B=128$ and 256 use 320/448 output tokens.}
+\label{fig:tpot}
+\end{figure}
+
+\paragraph{Quality of the generated summaries.}
+Energy per document is only meaningful if the output is usable. Each model summarized all 64 content-matched documents with its chat template (greedy, up to 384 tokens, summary requested in the document's language), and \texttt{Qwen2.5-72B-Instruct-AWQ} scored each summary against its document from 1 to 5 (Table~\ref{tab:phase2b_quality}). Every model scores lower in Arabic than on the same English content, most visibly in coverage, but the output cap confounds this comparison. The cap is in tokens, so it allows about 490 Arabic characters for Falcon3-7B and 380 for Mamba against about 1,800 English characters; the judge was not told about the cap; and H1 reached it in 97\% of its Arabic summaries against 53\% in English (Mamba 97\% vs.\ 75\%, Falcon3-7B 28\% vs.\ 19\%). H1 has the highest Arabic coverage (2.75 vs.\ 1.34 for Falcon3-7B), but its faithfulness lead (3.56 vs.\ 3.03) is within about 1.6 combined standard errors, Falcon3-7B scores higher on Arabic fluency and language consistency, and 11 of H1's 32 Arabic summaries switch into English part-way. Falcon3-7B's Arabic summaries mostly restate the opening paragraph and usually stop before the cap. Falcon3-Mamba-7B scores at most 1.6/5 on faithfulness in both languages, so its low per-token energy does not translate into useful output on this task. These are single-judge scores without human validation, and FLORES+ documents are concatenations of unrelated sentences.
+
+\begin{table}[tbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\caption{Summary quality on the content-matched FLORES+ documents (LLM judge \texttt{Qwen2.5-72B-Instruct-AWQ}, 1--5, mean over 32 documents per cell; SE $\le 0.29$). Drift: Arabic summaries whose Arabic-script share is below 0.8.}
+\label{tab:phase2b_quality}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\textbf{English}} & \multicolumn{4}{c}{\textbf{Arabic}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+\textbf{Model} & \textbf{Faith.} & \textbf{Cover.} & \textbf{Fluency} & \textbf{Faith.} & \textbf{Cover.} & \textbf{Fluency} & \textbf{Drift} \\
+\midrule
+Falcon3-7B & 4.00 & 3.12 & 5.00 & 3.03 & 1.34 & 4.06 & 0/32 \\
+Falcon-H1-7B & 4.38 & 3.50 & 4.97 & 3.56 & 2.75 & 3.69 & 11/32 \\
+Falcon3-Mamba-7B & 1.62 & 1.53 & 3.06 & 1.19 & 1.09 & 2.28 & 0/32 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Discussion and Systems Insights}
 
