@@ -155,6 +155,7 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 | 16K | 2.590 (B=2) / 1.424 (B=4) | **1.82x** | 5.40 / 4.53 | **1.19x** |
 
 - **Mamba: E2's subtraction method under-reported large-B decode badly.** The gap grows with B: +7% at 2K B=16, +25% at 2K B=64, +62% at 8K B=64 (487 -> 790 tok/s). New Mamba decode figures:
+  - *Superseded for B=128/256: 64-vs-128-token differencing is invalid above B=64; see the E2c re-measurement in §2.9.*
   - 2K: 804 tok/s at B=64, 1,199 at B=128, 1,615 ± 282 at B=256 (noisy). Decode J/token 0.090 / 0.060 / 0.046.
   - 8K: 790 tok/s, 0.091 J/tok at B=64; 1,242 ± 18 tok/s (0.058) at B=128 and 1,549 ± 27 tok/s (0.047) at B=256 (re-run 2026-12-05 as separate jobs, [`results/phase2/e2b_followup.json`](results/phase2/e2b_followup.json); the original combined job never returned).
   - The older `mamba_ext` run (prefill subtraction, B=64-256) is superseded and kept only for provenance ([`results/phase2/e2_mamba_ext.json`](results/phase2/e2_mamba_ext.json)).
@@ -253,6 +254,21 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
   - **H1 is the best Arabic summarizer of the three** (highest faithfulness and coverage), but 11 of its 32 Arabic summaries drift into English part-way (Arabic-script share < 0.8), which drives its low language score. Falcon3's Arabic summaries stay in Arabic but mostly restate the opening paragraph and stop (coverage 1.34).
   - **Falcon3-Mamba-7B does not produce usable summaries of these long multi-topic documents in either language** (faithfulness 1.6 EN, 1.2 AR; frequent repetition loops). Its lowest J/token in E2/E3 does not come with usable output on this task, so per-token energy alone overstates it here.
   - Caveats: one LLM judge, no human validation; FLORES+ documents are concatenations of unrelated sentences, so "coverage" of a ~16K-char document within 384 tokens is inherently hard; truncation at 384 tokens affects H1 and Mamba most (the judge was not told about the cap); greedy decoding, single prompt.
+
+### 2.9 Corrections After the Pre-Submission Review (2026-12-06)
+An independent review of the paper and docs checked ~60 numbers against the JSON (Phase 1 all match) and found these errors. They are corrected in the paper, README, RESULTS and dataset card; the entries above are kept as written at the time.
+- **Mamba B=128/256 decode (§2.5, §2.8) was a measurement artefact.** With `max_num_batched_tokens = max_model_len`, vLLM prefills about one prompt per step, so in the 128-token run early requests generate extra tokens during later prompts' prefill. 64-vs-128 differencing isolates full-batch decode only while B ≤ 64. At 8K B=256 the 64-token difference was only 10.6 s of a 932 s run. Re-measured with 448-vs-320 tokens (E2c, `e2c_mamba_long_decode.json`): 2K 1,245 / 1,579 tok/s at B=128/256 (0.058 / 0.046 J/tok); 8K 1,267 / 1,502 tok/s (0.057 / 0.048 J/tok). The "159–165 ms TPOT at B=256" in §2.8 is replaced by 162–170 ms. In practice the old values were within 4% of these (e.g. 8K B=256: 1,549 vs 1,502 tok/s, 0.047 vs 0.048 J/tok), so the bias was small; the method fix still matters for the record. B ≤ 64 and all end-to-end values are unaffected.
+- **H1's "1.81x lower decode energy" is a batch-size effect.** At equal B the two attention models are within 0–7% (8K B=4: 1.286 vs 1.252; 16K B=2: 2.590 vs 2.432; 2K B=16: Falcon3 4% lower). Summaries now say "filling the capacity (B=10 vs 5) lowers decode energy 1.81x".
+- **"Capacity confirmed exactly" (§2.5) is wrong at 2K:** Falcon3 fits 23 (vLLM sizes capacity at N+192, the run uses N+128). 8K/16K and H1 2K are confirmed (21–37% drops).
+- **FP8 keep-SSM is not free:** 11% slower at B=1 (23.1 vs 26.1 tok/s). Drift falls by about a third (not half). H1's FP8 decode advantage is 1.3–1.6x, not 1.6x.
+- **Summary quality is confounded by the token cap:** 384 tokens is ~490 Arabic characters for Falcon3 and ~380 for Mamba vs ~1,800 English; H1 hit the cap in 97% of Arabic vs 53% of English summaries. H1 leads clearly only on Arabic coverage; its faithfulness lead is within ~1.6 SE, and Falcon3 is higher on Arabic fluency/language.
+- **TPOT is steady-state only:** with all requests submitted at once, stalls of 0.6–5.4 s per token during other requests' prefill are not captured.
+- **vLLM `max_num_seqs` guideline was stale:** on vLLM 0.32 the issue is H1 at 16K (Mamba cache has 58 blocks); Mamba ran fine at 256.
+- **Units:** Phase 1 memory is MiB (code divides by 1024²); "GB" labels were wrong.
+- **Smaller numbers:** bitsandbytes SSM slowdown 23–26%; vLLM energy drop 39–42%; MBU 82.0 → 66.6% from 512 to 16K; MFU 0.11–0.24%; post-load idle up to 44.4 W; Falcon3 weights 14,220.3 MiB; Arabic token ratio 2.7x on FLORES+ (2.9x on the 24-passage corpus).
+- **Statistics softened:** KL "≈3 combined SE" used token-level unpaired SEs (now "lower on average"); accuracy shifts are up to ~1.7 SE, not 1–1.5; the ΔPPL difference is not significant.
+- **Profiler idle share is host-dependent:** ~40–45% at Phase 1's step time, vs 55–59% on the profiling host.
+- **Paper:** retitled ("Where Does the Hybrid Pay Off? …"), new abstract, research questions and contributions, expanded related work, data/licenses statement; the unverified IEEE P1959/P1960 citation and the TODO comments were removed.
 
 ---
 
@@ -379,4 +395,5 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 - [x] **Overhead attribution control:** `torch.profiler` kernel-gap trace on the Phase 1 stack (§2.7): GPU idle 55–59% per SSM decode step vs 5% for Falcon3.
 - [x] **Re-run `Falcon-H1-7B` TTFT at N=512 and N=4096** (§2.8): first-trial cold-shape spike; warm TTFT 194.6 ± 5.6 ms (512), 1,573.5 ± 7.3 ms (4096).
 - [x] **Throughput-vs-TPOT plot, capacity sensitivity, summary quality scoring** (§2.8).
+- [x] **Pre-submission review corrections + Mamba B=128/256 re-measure** (§2.9).
 - [ ] Self-quantized 4-bit H1 with the Mamba mixer protected (separate phase). Dialectal Arabic (needs human review; skipped).

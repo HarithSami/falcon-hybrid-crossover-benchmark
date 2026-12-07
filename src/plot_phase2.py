@@ -36,6 +36,14 @@ def load():
     fu = P2 / "e2b_followup.json"  # Mamba 8K B=128/256 (separate jobs); repeats are not re-plotted
     if fu.exists():
         e2 += [r for r in json.loads(fu.read_text(encoding="utf-8"))["records"] if "Mamba" in r["model_id"]]
+    # Mamba B>64 with 64-vs-128 differencing is invalid (one prefill per step lets early requests
+    # decode during later prompts' prefill). Replace those points with the 320-vs-448 re-run.
+    ml = P2 / "e2c_mamba_long_decode.json"
+    if ml.exists():
+        e2 = [r for r in e2 if not ("Mamba" in r["model_id"] and r["batch_size"] > 64)]
+        e2 += json.loads(ml.read_text(encoding="utf-8"))["records"]
+    else:
+        e2 = [r for r in e2 if not ("Mamba" in r["model_id"] and r["batch_size"] > 64)]
     return cap, e2
 
 
@@ -140,7 +148,7 @@ def main():
     handles += [Line2D([], [], color="#333333", marker="o", ls="", mfc="white", label="Over capacity (queued)"),
                 Line2D([], [], color="black", marker="D", ls="", label="End-to-end J/token (incl. prefill)")]
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.045))
-    fig.suptitle("Phase 2: batched vLLM serving on one NVIDIA L4 (BF16, vLLM 0.32.0; decode = 128- minus 64-token runs; n=5, Mamba n=3)",
+    fig.suptitle("Phase 2: batched vLLM serving on one NVIDIA L4 (BF16, vLLM 0.32.0; decode = 128- minus 64-token runs, Mamba B>64: 448 minus 320; n=5, Mamba n=3)",
                  fontsize=11.5)
     fig.text(0.5, -0.075, "Synthetic prompts, all requests submitted at once, greedy, ignore_eos. Energy from the NVML hardware counter; board power is ~72 W (TDP cap) at every B, so J/token ≈ 72 W / throughput.\n"
              "Falcon3-Mamba-7B: prefill ~1.4–1.5x slower than Falcon3-7B, and 50% vs. 90% (H1) on the 200-item quality suite. Falcon3-7B at 2K actually fits 23 (vLLM reports 22.4).",
@@ -310,14 +318,14 @@ def plot_pareto():
         ax.set_xticks([60, 80, 100, 150, 200])
         ax.set_xticklabels(["60", "80", "100", "150", "200"])
         ax.set_yscale("log")
-        ax.set_xlabel("Per-sequence time per output token (ms, decode)")
+        ax.set_xlabel("Steady-state time per output token (ms, decode)")
         ax.set_title(f"{CTX_STYLE[ctx][1]} context")
     axes[0].set_ylabel("Aggregate decode throughput (tok/s)")
     axes[0].legend(fontsize=8, loc="upper left")
-    fig.suptitle("Throughput vs. per-user latency, within capacity (vLLM 0.32.0, one L4, BF16; "
+    fig.suptitle("Throughput vs. steady-state time per token, within capacity (vLLM 0.32.0, one L4, BF16; "
                  "decode by length differencing)", fontsize=11)
     fig.text(0.5, -0.03, "Up-and-left is better. Dotted lines: example 100 / 200 ms TPOT targets. "
-             "Each point is one batch size B <= capacity; prefill and queueing are not included.",
+             "Each point is one batch size B <= capacity; stalls while other requests prefill, and queueing, are not included.",
              ha="center", va="top", fontsize=8, color="#444444")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     out = OUT.parent / "phase2_throughput_vs_tpot"

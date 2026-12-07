@@ -1328,5 +1328,35 @@ def main(stage: str = "smoke", only: str = ""):
         for f in failed:
             print(f"  FAILED {f['tag']}: {f['error'][:300]}")
 
+    elif stage == "mamba_long":
+        # Review fix: with max_num_batched_tokens = max_model_len, vLLM prefills about one
+        # prompt per step, so at B > short_tokens the early requests finish their short run
+        # before the last prompt is prefilled and the (long - short) difference is no longer
+        # all full-batch decode. Re-measure Mamba B=128/256 with short_tokens >= B.
+        label, mid, _w = SEVEN_B_TRIAD[1]
+        jobs = []
+        for ctx in (2048, 8192):
+            cap = 274.0 if ctx == 2048 else 267.0
+            for b in (128, 256):
+                jobs.append((label, mid, ctx, [b], 3, 256, cap, f"mamba_long_{ctx}_b{b}", 320, 448))
+        if only:
+            jobs = [j for j in jobs if only in j[7]]
+        for j in jobs:
+            print(f"[mamba_long] {j[7]}: B={j[3]} short={j[8]} long={j[9]}")
+        outs = list(run_decode_diff.starmap(jobs, return_exceptions=True))
+        records, failed = [], []
+        for job, o in zip(jobs, outs):
+            if isinstance(o, dict):
+                for r in o["records"]:
+                    r["tag"] = job[7]
+                records.extend(o["records"])
+            else:
+                failed.append({"tag": job[7], "error": str(o)[:2000]})
+        # With --only, write one file per job so separate (parallel) launches don't collide;
+        # merge them into e2c_mamba_long_decode.json afterwards.
+        path = out_dir / ("e2c_mamba_long_decode.json" if not only else f"e2c_mamba_long_decode_{only}.json")
+        path.write_text(json.dumps({"records": records, "failed": failed}, indent=2), encoding="utf-8")
+        print(f"\nSaved {path} ({len(records)} points, {len(failed)} failed jobs)")
+
     else:
         raise SystemExit(f"unknown stage '{stage}'")

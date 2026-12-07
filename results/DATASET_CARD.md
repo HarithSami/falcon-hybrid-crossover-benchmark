@@ -34,7 +34,7 @@ This dataset contains empirical hardware telemetry, latency, energy consumption,
 2. **Pure State-Space Model (SSM / Mamba-1):** [`tiiuae/Falcon3-Mamba-7B-Instruct`](https://huggingface.co/tiiuae/Falcon3-Mamba-7B-Instruct) (64 mixer layers)
 3. **Parallel Hybrid (Mamba-2 + Attention):** [`tiiuae/Falcon-H1-7B-Instruct`](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct) (44 parallel hybrid layers)
 
-All measurements were captured on isolated **NVIDIA L4 GPUs (24 GB GDDR6, 300 GB/s peak memory bandwidth, 72 W TDP)** via Modal serverless infrastructure with 50 Hz NVML board power polling and hardware cumulative energy counter integration. The measurement protocol was informed by **IEEE P1959/P1960** energy telemetry discussions.
+All measurements were captured on isolated **NVIDIA L4 GPUs (24 GB GDDR6, 300 GB/s peak memory bandwidth, 72 W TDP)** via Modal serverless infrastructure with 50 Hz NVML board power polling and hardware cumulative energy counter integration.
 
 This is the **v2 re-run dataset**, superseding earlier preliminary 2-trial runs with $n=5$ independent trials per configuration, full error bounds (mean $\pm$ sample std / standard error), a 24-passage bilingual corpus ($2,179\text{--}4,511$ scored tokens), and a 200-unique-item zero-shot benchmark across 4 domains.
 
@@ -58,13 +58,15 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 | `results/raw_50hz_vllm_traces.json` | 50 Hz time-series power telemetry logs for all vLLM CUDA graph runs. | JSON list (9 trace objects) |
 | `results/phase2/e1_capacity.json` | Phase 2 E1: vLLM-reported max concurrent sequences per model at 2K / 8K / 16K (vLLM 0.32.0). | JSON list |
 | `results/phase2/e2_batching.json` (+ `_traces`) | Phase 2 E2: batch-size sweep (prefill-subtraction decode; superseded for decode by E2b) with 50 Hz traces. | JSON object `records` / `failed` |
-| `results/phase2/e2b_decode_diff.json`, `e2b_followup.json` | Phase 2 E2b: decode by 128-vs-64-token length differencing, capacity+1 points, Mamba up to B=256, and repeats in a second container. | JSON object `records` / `failed` |
+| `results/phase2/e2b_decode_diff.json`, `e2b_followup.json` | Phase 2 E2b: decode by 128-vs-64-token length differencing, capacity+1 points, Mamba up to B=256, and repeats in a second container. Because vLLM prefills about one prompt per step here, differencing isolates full-batch decode only while B ≤ 64: the Mamba B=128/256 decode values in these files are methodologically invalid, though within 4% of the E2c re-measurement (end-to-end values are fine). | JSON object `records` / `failed` |
+| `results/phase2/e2c_mamba_long_decode.json` | Phase 2 E2c: Falcon3-Mamba-7B at B=128/256 (2K, 8K) re-measured with 448-vs-320-token differencing, which replaces the invalid E2b values. | JSON object `records` / `failed` |
+| `results/phase2/e2_mamba_ext.json` (+ `_traces`) | Superseded: earlier Mamba B=64–256 run with prefill subtraction. Kept for the record. | JSON object `records` / `failed` |
 | `results/phase2/e3_content_matched.json` | Phase 2 E3: identical FLORES+ content in Arabic and English; energy per document, documents/hour, prompt tokens. Contains no FLORES+ text. | JSON object `records` |
 | `results/phase2/e4_fp8.json`, `e4_fp8_fp8_keep_ssm.json` | Phase 2 E4: online FP8 vs BF16 at 8K (weights, capacity, dtype census, perplexity, decode/end-to-end energy). | JSON list |
-| `results/phase2/e4_eager_profiler_analysis.json` (+ `traces/`) | Phase 2 E4: HF-eager `torch.profiler` decode traces (GPU busy vs idle, kernels per token). `e4_eager_profiler.json` is the uncorrected in-container summary. | JSON list; gzipped Chrome traces |
+| `results/phase2/e4_eager_profiler_analysis.json` (+ `traces/`) | Phase 2 E4: HF-eager `torch.profiler` decode traces (GPU busy vs idle, kernels per token). `e4_eager_profiler.json` is superseded: its in-container busy fraction (0.99) and idle (0.0) fields are wrong; use the analysis file. | JSON list; gzipped Chrome traces |
 | `results/phase2/e1b_capacity_sensitivity.json` | Phase 2b: E1 capacity probe repeated at `gpu_memory_utilization` 0.90 and 0.94 (Falcon3-7B, H1). | JSON list |
 | `results/phase2/e4b_int4.json` | Phase 2b: TII's official GPTQ-Int4 / AWQ checkpoints at 8K (same protocol as E4). The two H1 GPTQ rows record why that checkpoint could not be served. | JSON list |
-| `results/phase2/h1_ttft_rerun.json`, `h1_ttft_rerun_run1.json` | Phase 2b: Falcon-H1-7B HF-eager TTFT at 512 / 4096 re-run with the Phase 1 function; the first file includes per-trial TTFT (`ttft_ms_trials`). Decode/energy fields come from a slower host and are not used. | JSON object `records` |
+| `results/phase2/h1_ttft_rerun.json`, `h1_ttft_rerun_run1.json` | Phase 2b: Falcon-H1-7B HF-eager TTFT at 512 / 4096 re-run with the Phase 1 function; the first file includes per-trial TTFT (`ttft_ms_trials`); `_run1` is a superseded first attempt without per-trial values. Decode/energy fields come from a slower host and are not used. | JSON object `records` |
 | `results/phase2/e3b_summary_scores.json` | Phase 2b: LLM-judge (Qwen2.5-72B-Instruct-AWQ) scores 1–5 for faithfulness, coverage, fluency and language of each model's summary of each E3 document, plus finish reason and Arabic-script share. Contains no text. | JSON object `scores` |
 | `results/phase2/phase2b_summary.json` | Phase 2b: aggregated numbers from the files above (`src/analyze_phase2b.py`). | JSON object |
 | `data/parallel_prompts/manifest.json` | FLORES+ sentence IDs and token counts used to rebuild E3 documents (text is not redistributed). | JSON |
@@ -78,7 +80,7 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 - `phase2_batching_charts.png` / `.pdf`: Phase 2 (a) decode throughput and (b) decode J/token vs batch size, (c) capacity, (d) decode-only vs end-to-end J/token.
 - `phase2_e3_arabic_english.png` / `.pdf`: Arabic vs English on identical content: energy per document, documents per hour, prompt tokens.
 - `phase2_e4_fp8_profiler.png` / `.pdf`: FP8 weights, capacity, energy, PPL drift; HF-eager GPU busy vs idle per token.
-- `phase2_throughput_vs_tpot.png` / `.pdf`: aggregate decode throughput vs per-sequence time per output token, within capacity, per context.
+- `phase2_throughput_vs_tpot.png` / `.pdf`: aggregate decode throughput vs steady-state time per output token (after all prompts are prefilled; prefill stalls not included), within capacity, per context.
 
 ---
 
@@ -161,10 +163,10 @@ Array of trace entries logged by `vllm_energy_mfu_profiler.NVMLPowerMonitor`:
 ## Measurement Protocol
 
 1. **Hardware Isolation:** Experiments ran in independent, headless Linux containers on Modal serverless infrastructure. Each model was evaluated in its own freshly instantiated container on an NVIDIA L4 GPU (24 GB GDDR6, 72 W TDP).
-2. **Repetitions & Warmup:** All configurations were evaluated across $n=5$ independent trials. Each trial used a newly generated synthetic prompt. The first decode token was omitted from decode throughput calculations to isolate steady-state generation from prefill.
+2. **Repetitions & Warmup:** Phase 1 configurations were evaluated across $n=5$ independent trials; Phase 2 uses $n=5$ for Falcon3-7B and H1 and $n=3$ for Falcon3-Mamba-7B, E3, E4 and the Phase 2b runs. Phase 2 standard deviations are within one container; across containers, large-batch throughput moved by up to ~9%. Each trial used a newly generated synthetic prompt. The first decode token was omitted from decode throughput calculations to isolate steady-state generation from prefill.
 3. **Power & Energy Logging:** Board power was polled at 50 Hz (20 ms interval) via NVML (`nvmlDeviceGetPowerUsage`). Total energy consumption was integrated directly from hardware cumulative energy counters (`nvmlDeviceGetTotalEnergyConsumption`). Total J/tok is the primary reported energy metric.
 4. **Analytical vs Peak Memory:**
-   - **Analytical Persistent State:** Theoretical recurrent state (KV cache for Attention heads + conv1d and SSM recurrent state for Mamba layers) calculated exactly from configuration dimensions.
+   - **Analytical Persistent State:** Theoretical recurrent state (KV cache for Attention heads + conv1d and SSM recurrent state for Mamba layers) calculated exactly from configuration dimensions. All Phase 1 memory fields named `_mb` are MiB (divided by 1024²).
    - **Peak $\Delta$VRAM:** `torch.cuda.max_memory_allocated() - weights_vram_mb`, capturing transient prefill scratchpads and intermediate activations alongside persistent state.
 5. **Quality Probe Protocol:**
    - 24-passage bilingual (12 English technical and 12 Arabic technical/UAE cultural) corpus ($2,179\text{--}4,511$ scored tokens) scored for perplexity ($\Delta\text{PPL}\%$ relative to own BF16 baseline) and token-level logit $\text{KL}(P_{\text{bf16}} \parallel Q)$.
@@ -176,9 +178,9 @@ Array of trace entries logged by `vllm_energy_mfu_profiler.NVMLPowerMonitor`:
 
 1. **200-Unique-Item Evaluation Benchmark:** Although all 200 questions are distinct across the 4 domains, a 200-item multiple-choice benchmark has a binomial standard error of $\sim 1.7\text{--}3.5\%$ and is intended to detect functional degradation rather than replace multi-thousand-item general capability suites. Continuous token-level KL divergence and corpus perplexity serve as the primary fidelity metrics.
 2. **Analytical MBU Metric:** Model Bandwidth Utilization (MBU %) is computed from an analytical model of weights and persistent state traffic divided by peak hardware bandwidth (300 GB/s). It does not measure raw hardware bus counters and excludes activation and logit memory traffic.
-3. **Container Idle Floor Variation:** Pre-load idle power varied across serverless container allocations from 13.5 W to 35.4 W (post-load idle: 36.1 W to 43.6 W). Consequently, dynamic J/tok (which subtracts pre-load idle) is influenced by container initialization state and is reported only as a secondary metric; total J/tok is the primary metric.
-4. **Batch Size Scope:** The Phase 1 files are batch size 1. Phase 2 (`results/phase2/`) covers batching with one workload shape: all requests submitted at once, equal lengths, 128 generated tokens. It has no realistic arrival patterns.
-5. **Summary-quality scores (Phase 2b):** one LLM judge, no human validation, Modern Standard Arabic (FLORES+) only, documents built from concatenated unrelated sentences, and summaries capped at 384 tokens.
+3. **Container Idle Floor Variation:** Pre-load idle power varied across serverless container allocations from 13.5 W to 35.4 W (post-load idle: 36.1 W to 44.4 W). Consequently, dynamic J/tok (which subtracts pre-load idle) is influenced by container initialization state and is reported only as a secondary metric; total J/tok is the primary metric.
+4. **Batch Size Scope:** The Phase 1 files are batch size 1. Phase 2 (`results/phase2/`) covers batching with one workload shape: synthetic token-ID prompts (except E3), all requests submitted at once, equal lengths, 128 generated tokens, one prompt prefilled per scheduler step (`max_num_batched_tokens = max_model_len`). It has no realistic arrival patterns. H1's best-batch decode-energy advantage is a capacity effect: at equal batch size Falcon3-7B and H1 are within 0–7%.
+5. **Summary-quality scores (Phase 2b):** one LLM judge, no human validation, Modern Standard Arabic (FLORES+) only, documents built from concatenated unrelated sentences, and summaries capped at 384 tokens. The cap allows far fewer Arabic than English characters (it cut off 97% of H1's Arabic summaries vs 53% English), so part of the Arabic/English gap comes from the cap.
 
 ---
 
@@ -186,10 +188,10 @@ Array of trace entries logged by `vllm_energy_mfu_profiler.NVMLPowerMonitor`:
 
 ```bibtex
 @techreport{ibrahim2026falcon7bcrossover,
-  title       = {Hardware, Energy, and Quantization Crossover in Parallel Hybrid State-Space Models: An Empirical Study on the Falcon 7B Triad},
+  title       = {Where Does the Hybrid Pay Off? Single-Stream, Batched, and Arabic Inference Efficiency of Falcon3-7B, Falcon3-Mamba-7B, and Falcon-H1-7B on One NVIDIA L4},
   author      = {Ibrahim, Harith},
   year        = {2026},
   institution = {Independent Research},
-  note        = {Empirical evaluation of Falcon3-7B, Falcon3-Mamba-7B, and Falcon-H1-7B on NVIDIA L4 GPUs informed by IEEE P1959/P1960 discussions}
+  note        = {Empirical evaluation of Falcon3-7B, Falcon3-Mamba-7B, and Falcon-H1-7B on one NVIDIA L4 GPU}
 }
 ```
