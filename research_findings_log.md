@@ -237,7 +237,7 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 | Falcon3-7B AWQ (4-bit) | 4.76 | 15.7 | 46.2 | 0.348 (B=15) | 1.94 | +5.32% |
 | Falcon-H1-7B FP8, mixer BF16 | 9.14 | 20.9 | 23.1 | 0.308 (B=20) | 1.52 | +1.31% |
 
-  - 4-bit nearly triples Falcon3's B=1 speed and capacity, and its decode energy at capacity (0.35–0.37 J) reaches H1-FP8 territory, but at 2.5–4x the perplexity cost of H1 FP8 (+5.3–5.6% vs +1.3–2.1%). End-to-end J/tok is *worse* than FP8 (1.94 vs 1.51). The end-to-end run (8K in, 128 out) is prefill-dominated, so this implies more energy per prefilled token with the 4-bit kernels, consistent with weight-only 4-bit GEMMs (dequantize, then BF16 math) being less efficient than FP8 W8A8 tensor-core GEMMs on large prefill batches. Prefill time was not logged separately, so this is an inference.
+  - 4-bit nearly triples Falcon3's B=1 speed and capacity, and its decode energy at capacity (0.35–0.37 J) reaches H1-FP8 territory, but at 2.6–4.3x the perplexity cost of H1 FP8 (+5.3–5.6% vs +1.3–2.1%). End-to-end J/tok is *worse* than FP8 (1.94 vs 1.51). The end-to-end run (8K in, 128 out) is prefill-dominated, so this implies more energy per prefilled token with the 4-bit kernels, consistent with weight-only 4-bit GEMMs (dequantize, then BF16 math) being less efficient than FP8 W8A8 tensor-core GEMMs on large prefill batches. Prefill time was not logged separately, so this is an inference.
   - **TII's Falcon-H1-7B GPTQ checkpoints cannot be served on current vLLM.** Both `-GPTQ-Int4` and `-GPTQ-Int8` use `desc_act=True` (act-order), which vLLM 0.32 refuses ("no longer supported"). The Int4 config also declares `max_position_embeddings=8192` (base: 262,144, same `rope_theta`), which blocks an 8K+ run until overridden. Not worked around: disabling act-order would mis-map the weights, and an older vLLM would break comparability. No official AWQ exists for H1 and none of any kind for Falcon3-Mamba (GGUF only). This is a practical deployment gap for H1 worth flagging to TII; a self-quantized Mamba-protected 4-bit H1 is left as a separate phase.
 - **Summary quality (E3b)** (`e3b_summary_scores.json`; generated text kept private). Each model summarized all 64 E3 documents (32 Arabic, 32 English; ~4K and ~16K chars; the same content in both languages) with its chat template, greedy, `repetition_penalty=1.05`, max 384 new tokens, prompt asking for a summary in the document's language. Judge: `Qwen2.5-72B-Instruct-AWQ`, document + summary, four 1–5 criteria, JSON reply (192/192 parsed). Mean ± SE, n=32 per cell:
 
@@ -262,7 +262,7 @@ An independent review of the paper and docs checked ~60 numbers against the JSON
 - **"Capacity confirmed exactly" (§2.5) is wrong at 2K:** Falcon3 fits 23 (vLLM sizes capacity at N+192, the run uses N+128). 8K/16K and H1 2K are confirmed (21–37% drops).
 - **FP8 keep-SSM is not free:** 11% slower at B=1 (23.1 vs 26.1 tok/s). Drift falls by about a third (not half). H1's FP8 decode advantage is 1.3–1.6x, not 1.6x.
 - **Summary quality is confounded by the token cap:** 384 tokens is ~490 Arabic characters for Falcon3 and ~380 for Mamba vs ~1,800 English; H1 hit the cap in 97% of Arabic vs 53% of English summaries. H1 leads clearly only on Arabic coverage; its faithfulness lead is within ~1.6 SE, and Falcon3 is higher on Arabic fluency/language.
-- **TPOT is steady-state only:** with all requests submitted at once, stalls of 0.6–5.4 s per token during other requests' prefill are not captured.
+- **TPOT is steady-state only:** with all requests submitted at once, stalls of about one prompt's prefill per later request (0.5–5.6 s per prompt at 2K–16K, E2 B=1) are not captured.
 - **vLLM `max_num_seqs` guideline was stale:** on vLLM 0.32 the issue is H1 at 16K (Mamba cache has 58 blocks); Mamba ran fine at 256.
 - **Units:** Phase 1 memory is MiB (code divides by 1024²); "GB" labels were wrong.
 - **Smaller numbers:** bitsandbytes SSM slowdown 23–26%; vLLM energy drop 39–42%; MBU 82.0 → 66.6% from 512 to 16K; MFU 0.11–0.24%; post-load idle up to 44.4 W; Falcon3 weights 14,220.3 MiB; Arabic token ratio 2.7x on FLORES+ (2.9x on the 24-passage corpus).
@@ -285,11 +285,11 @@ An independent review of the paper and docs checked ~60 numbers against the JSON
 
 | Architecture (`model_id`) | Static Weights (MB) | Context | TTFT (ms) | Decode (`tok/s`) | Peak VRAM (MB) | KV / State Growth (MB) | Energy (`J/tok`) | Eval PPL | Zero-Shot Task Acc |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 512 | 144.5 | 16.2 | 14456.9 | +236.5 | 4.4199 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 2048 | 531.9 | 15.7 | 14864.9 | +644.6 | 4.5352 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 4096 | 1172.7 | 15.0 | 15409.1 | +1188.7 | 4.7639 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 8192 | 2466.9 | 14.1 | 16497.3 | +2276.9 | 5.0723 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 16384 | 5373.3 | 11.8 | 18673.7 | +4453.4 | 6.0419 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 512 | 144.5 | 16.2 | 14456.9 | +236.5 | 4.4199 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 2048 | 531.9 | 15.7 | 14864.9 | +644.6 | 4.5352 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 4096 | 1172.7 | 15.0 | 15409.1 | +1188.7 | 4.7639 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 8192 | 2466.9 | 14.1 | 16497.3 | +2276.9 | 5.0723 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 16384 | 5373.3 | 11.8 | 18673.7 | +4453.4 | 6.0419 | 17.53 | 80% |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | 13896.7 | 512 | 252.9 | 7.0 | 14218.8 | +322.1 | 7.2381 | 8.94 | 80% |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | 13896.7 | 2048 | 800.0 | 6.8 | 14814.3 | +917.7 | 7.5640 | 8.94 | 80% |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | 13896.7 | 4096 | 1683.0 | 6.9 | 15608.4 | +1711.8 | 7.6713 | 8.94 | 80% |
@@ -304,11 +304,11 @@ An independent review of the paper and docs checked ~60 numbers against the JSON
 ### 3.2 Historical 7B Quantization Ablation (v1, Superseded)
 
 > [!NOTE]
-> Superseded by Section 2 of `results/RESULTS.md`. In v2 (5 trials, 200-item probe), no catastrophic accuracy collapse occurs; probe accuracy shifts are within 1–1.5 SE across all models.
+> Superseded by Section 2 of `results/RESULTS.md`. In v2 (5 trials, 200-item probe), no catastrophic accuracy collapse occurs; probe accuracy shifts are at most ~1.7 SE across all models.
 
 | Architecture (`model_id`) | Precision | Static Weights (MB) | Eval PPL ($\Delta\%$) | Logit KL vs BF16 | Top-1 Agree | Task Acc (v1 5-item) | Decode @ 8K | Energy @ 8K |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Pure Transformer (7B) (`Falcon3-7B`) | bf16 | 14220.4 | 17.53 (+0.0%) | 0.0000 | 100.0% | 80% | 14.1 | 5.0723 |
+| Pure Transformer (7B) (`Falcon3-7B`) | bf16 | 14220.3 | 17.53 (+0.0%) | 0.0000 | 100.0% | 80% | 14.1 | 5.0723 |
 | Pure Transformer (7B) (`Falcon3-7B`) | int4_uniform | 4808.4 | 17.63 (+0.57%) | 0.1729 | 82.4% | 80% | 17.9 | 3.9659 |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | bf16 | 13896.7 | 8.94 (+0.0%) | 0.0000 | 100.0% | 80% | 6.9 | 7.9367 |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | int4_uniform | 4359.0 | 9.14 (+2.25%) | 0.0764 | 88.7% | 40% | 6.9 | 7.3498 |

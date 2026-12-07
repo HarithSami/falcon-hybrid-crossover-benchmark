@@ -40,7 +40,7 @@ superseded and several v1 headline claims did NOT replicate — see §6.
 Static weights (MiB): Falcon3-7B 14220.3 · Falcon3-Mamba-7B 13896.7 · Falcon-H1-7B 14477.3.
 
 Supported statements:
-- Falcon3-7B eager decode drops 27.6% (16.43→11.90 tok/s) and total J/tok rises 38.3% (4.38→6.05) from 512 to 16K. Mamba and H1 eager decode is flat within ~1% across 512–16K.
+- Falcon3-7B eager decode drops 27.6% (16.43→11.90 tok/s) and total J/tok rises 38.3% (4.38→6.05) from 512 to 16K. Mamba and H1 eager decode is flat within ~1.7% (1.4–1.7%) across 512–16K.
 - **In HF eager, Falcon3-7B is faster and more energy-efficient than both SSM-based models at every measured context up to 16K.** The eager gap is dominated by framework/launch overhead (see §3), so Table 1 characterises HF eager execution, not the architectures.
 - Analytical persistent state at 16K: Falcon3-7B 1792 MiB, H1 771 MiB (2.3× smaller), Mamba 20 MiB (constant).
 - Peak VRAM: Falcon3 vs H1 are at **near-parity around 2K** (14900.5 vs 14902.9 MiB, a 2.4 MiB difference at one sweep point; nothing measured between 512 and 4K). At 16K H1 peak is 1,671 MiB lower (17038.4 vs 18709.2).
@@ -49,11 +49,11 @@ Supported statements:
 ## 2. Quantization ablation (n=5 latency; quality metrics context-independent)
 | Model | Precision | Weights MiB | ΔPPL % ±SE | KL ±SE | Top-1 % | Probe acc % ±SE | Decode tok/s @8K | J/tok @8K | Peak VRAM @8K MiB | TTFT @2K ms |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Falcon3-7B | bf16 | 14220.4 | 0 | 0 | 100 | 75.0±3.1 | 14.19±0.03 | 5.074±0.012 | 16532.8 | 552.0 |
+| Falcon3-7B | bf16 | 14220.3 | 0 | 0 | 100 | 75.0±3.1 | 14.19±0.03 | 5.074±0.012 | 16532.8 | 552.0 |
 | Falcon3-7B | int4_uniform | 4808.4 | −2.86±1.94 | 0.169±0.009 | 82.2 | 71.0±3.2 | 18.58±0.09 | 3.851±0.021 | 7120.8 | 634.1 |
 | Falcon3-Mamba-7B | bf16 | 13896.7 | 0 | 0 | 100 | 50.0±3.5 | 9.51±0.06 | 7.035±0.063 | 17236.1 | 819.9 |
 | Falcon3-Mamba-7B | int4_uniform | 4359.0 | +2.95±0.85 | 0.063±0.002 | 88.3 | 55.5±3.5 | 7.29±0.02 | 6.635±0.021 | 7698.5 | 916.0 |
-| Falcon3-Mamba-7B | int4_mixed_ssm | 13880.7 | −0.28±0.21 | 0.005±0.0001 | 97.5 | 49.0±3.5 | 7.12±0.03 | 8.271±0.035 | 17220.1 | 838.5 |
+| Falcon3-Mamba-7B | int4_mixed_ssm | 13880.7 | −0.28±0.21 | 0.0045±0.0001 | 97.5 | 49.0±3.5 | 7.12±0.03 | 8.271±0.035 | 17220.1 | 838.5 |
 | Falcon-H1-7B | bf16 | 14477.3 | 0 | 0 | 100 | 90.0±2.1 | 8.96±0.03 | 7.676±0.124 | 15818.1 | 680.4 |
 | Falcon-H1-7B | int4_uniform | 4874.2 | +2.38±1.62 | 0.110±0.006 | 84.5 | 93.5±1.7 | 6.66±0.02 | 7.301±0.080 | 6215.0 | 736.4 |
 | Falcon-H1-7B | int4_mixed_ssm | 6739.7 | +1.96±1.18 | 0.091±0.004 | 85.6 | 93.0±1.8 | 6.64±0.05 | 8.162±0.086 | 8080.5 | 735.1 |
@@ -91,14 +91,14 @@ Supported statements:
 MFU is 0.11–0.24% everywhere (batch-1 decode is memory-bound); include the column for completeness. (2026-12-05: MFU now counts attention FLOPs per query head, not per KV head, and H1's eager MBU uses its 2 KV heads from the config instead of 4: H1 eager MBU at 8K 47.9 → 46.7%. `src/recompute_mfu.py`, `src/recompute_hf_roofline.py`.)
 
 Supported statements:
-- vLLM CUDA graphs speed up decode **1.8–1.9×** for Mamba (9.38→17.26 at 512; 9.51→17.27 at 8K) and H1 (9.02→16.59; 8.96→16.15) vs **1.07–1.17×** for Falcon3-7B, cutting total J/tok by ~41% (Mamba) and ~39–42% (H1). This shows the eager gap is mostly host/launch overhead; the Phase 2 E4 profiler trace now measures it directly (GPU idle 55–59% per SSM decode step, §3b).
+- vLLM CUDA graphs speed up decode **1.8–1.9×** for Mamba (9.38→17.26 at 512; 9.51→17.27 at 8K) and H1 (9.02→16.59; 8.96→16.15) vs **1.07–1.17×** for Falcon3-7B, cutting total J/tok by 39–41% (Mamba) and 39–42% (H1). This shows the eager gap is mostly host/launch overhead; the Phase 2 E4 profiler trace measures it directly (GPU idle 55–59% per SSM decode step, §3b).
 - Under vLLM at 8K: **Falcon3-Mamba-7B is fastest and most efficient** (17.27±0.01 tok/s, 4.152 J/tok), ahead of Falcon3-7B (16.55±0.02, 4.348) by 4.4% in speed and 4.5% in energy — a gap far larger than run-to-run std. **Falcon-H1-7B does NOT overtake Falcon3-7B** at 8K (16.15±0.05 vs 16.55±0.02 tok/s; 4.450 vs 4.348 J/tok); it trails by ~2.4%. Falcon3-7B leads H1 at every measured context in vLLM.
 - Trend: Falcon3-7B vLLM decode falls 5.6% from 512 to 8K; Mamba is flat; H1 falls 2.7%. Extrapolating beyond 8K is not supported by data.
 - Analytical MBU: Falcon3-7B ~87.5%, Mamba ~84.2%, H1 ~84.5% under vLLM; eager SSM models ~46%. These are model-based estimates (see §0).
 - vLLM config note. Phase 1's CUDA 12.4 setup: the default `max_num_seqs=256` reserved Mamba state for 256 sequences and ran out of memory for H1; `max_num_seqs=8` fixed it, and the FlashInfer JIT sampler failed with `--compress-mode=size` (workaround `VLLM_USE_FLASHINFER_SAMPLER=0`). On vLLM 0.32 (Phase 2): hybrids need `max_num_seqs` ≤ the number of Mamba cache blocks or the engine refuses to start (58 for H1 at 16K, `gpu_memory_utilization=0.92`); Falcon3-Mamba-7B ran with 256 at 2K/8K.
 
 ## 3b. Phase 2: batched vLLM serving (2026-12-04/05, vLLM 0.32.0, same L4)
-Sources: `results/phase2/*.json`; narrative and caveats in `research_findings_log.md` §2.3–2.7; plan in `PHASE2_PLAN.md`.
+Sources: `results/phase2/*.json`; narrative and caveats in `research_findings_log.md` §2.3–2.9; plan in `PHASE2_PLAN.md`.
 Protocol: synthetic token-ID prompts, all B requests submitted at once, greedy, `ignore_eos`, prefix caching off, `gpu_memory_utilization=0.92`, `max_model_len = ctx + 192`, `max_num_batched_tokens = max_model_len`. **Decode** J/tok and tok/s come from 128-vs-64-token length differencing (E2b; supersedes E2's prefill subtraction). Because vLLM prefills about one prompt per step, this isolates full-batch decode only while B ≤ 64 (the short run); Mamba B=128/256 were re-measured with 448-vs-320 tokens (E2c, `e2c_mamba_long_decode.json`). **End-to-end** J/tok = energy of the full 128-token run (prefill included) / generated tokens. Energy from the NVML hardware counter. n=5 (Falcon3, H1), n=3 (Mamba, E3, E4). Standard deviations are within one container; across containers large-batch throughput moved up to ~9% (the no-op `fp8_keep_mamba` engine).
 
 **E1 capacity** (vLLM-reported max concurrent sequences): Falcon3-7B 22.4 / 5.45 / 2.09, H1 24.3 / 10.1 / 4.92, Mamba 308 / 302 / 268 at 2K / 8K / 16K. H1/Falcon3 = 1.09x / **1.86x** / **2.35x**. Capacity+1 points confirm the limit at 8K and 16K and for H1 at 2K (throughput drops 21–37%); Falcon3 at 2K fits 23, because vLLM sizes capacity at N+192 tokens while the run uses N+128. Mamba's large-batch engines (max_num_seqs=256) report 267 (8K) and 274 (2K).
@@ -131,7 +131,7 @@ Protocol: synthetic token-ID prompts, all B requests submitted at once, greedy, 
 **E4 eager profiler control (HF eager, Phase 1 stack, 2K, B=1):** GPU busy 61 / 64 / 59 ms per token for Falcon3 / H1 / Mamba, while wall time is 64 / 142 / 143 ms: the GPU is **idle 55–59% of each SSM decode step** (5% for Falcon3), waiting on ~3,000 host-issued kernels per token (median 1.6–1.7 µs each). This directly supports the launch-overhead explanation for the eager gap (§3). Host-dependent: this container's eager SSM decode was 7.0 tok/s vs 9.0–9.5 in Phase 1; at Phase 1's step time (~106 ms) the same 59–64 ms of kernels implies ~40–45% idle. Falcon3's host time per step (~1,200 launches) roughly equals its GPU time, so it is near the launch-bound edge too. (`e4_eager_profiler.json`'s in-container busy fraction of 0.99 is superseded by the trace analysis.)
 
 **Phase 2b follow-ups (2026-12-06; `results/phase2/phase2b_summary.json`, log §2.8):**
-- **Throughput vs steady-state TPOT** (`plots/phase2_throughput_vs_tpot.png`, from E2b/E2c): within capacity, the steady-state decode step (after all prompts are prefilled) stays 58–90 ms for Falcon3 and H1 at 2K–16K, so capacity (memory), not a 100 ms TPOT target, is the binding limit on one L4. Mamba's step at B=256 is 162–170 ms (E2c). Stalls while other requests prefill (0.6–5.4 s per token in this all-at-once workload) are not captured.
+- **Throughput vs steady-state TPOT** (`plots/phase2_throughput_vs_tpot.png`, from E2b/E2c): within capacity, the steady-state decode step (after all prompts are prefilled) stays 58–90 ms for Falcon3 and H1 at 2K–16K, so capacity (memory), not a 100 ms TPOT target, is the binding limit on one L4. Mamba's step at B=256 is 162–170 ms (E2c). Stalls while other requests prefill (about one prompt's prefill per later request, 0.5–5.6 s per prompt at 2K–16K) are not captured.
 - **Capacity sensitivity:** at `gpu_memory_utilization` 0.90 / 0.92 / 0.94, H1/Falcon3 = 1.07 / 1.09 / 1.10x (2K), 1.87 / 1.86 / 1.87x (8K), 2.35 / 2.35 / 2.32x (16K). Absolute capacities move ~±10–20%; the ratio does not.
 - **Official TII 4-bit checkpoints at 8K:**
 
@@ -141,7 +141,7 @@ Protocol: synthetic token-ID prompts, all B requests submitted at once, greedy, 
 | Falcon3 AWQ | 4.76 | 15.7 | 46.2 | 0.348 (B=15) | 1.94 | +5.32% |
 | H1 GPTQ-Int4 / Int8 | — | — | — | — | — | not servable |
 
-  4-bit Falcon3 reaches H1-FP8-level decode energy (0.35–0.37 vs 0.31–0.37 J) at 2.5–4x the perplexity cost, and is worse end-to-end than Falcon3 FP8 (1.94 vs 1.51 J). TII's H1 GPTQ checkpoints use `desc_act=True`, which vLLM 0.32 refuses; the Int4 config also caps `max_position_embeddings` at 8192 (base model: 262,144).
+  4-bit Falcon3 reaches H1-FP8-level decode energy (0.35–0.37 vs 0.31–0.37 J) at 2.6–4.3x the perplexity cost, and is worse end-to-end than Falcon3 FP8 (1.94 vs 1.51 J). TII's H1 GPTQ checkpoints use `desc_act=True`, which vLLM 0.32 refuses; the Int4 config also caps `max_position_embeddings` at 8192 (base model: 262,144).
 - **H1 TTFT re-run (HF eager, Phase 1 function, n=5, per-trial):** trial 1 at each new length is a cold-shape spike (677 ms at 512; 1,762 ms at 4096). Excluding it: **194.6 ± 5.6 ms (512)** and **1,573.5 ± 7.3 ms (4096)**. This resolves the Table 1 std (258.2 ± 175.4 and 1,593.0 ± 101.3).
 - **Summary quality (E3b; judge Qwen2.5-72B-Instruct-AWQ; 32 docs per model × language; 1–5; mean):**
 
