@@ -81,11 +81,16 @@
 \small
 \noindent
 Hybrid Mamba--attention language models promise cheaper long-context inference than Transformers because most of their state does not grow with the context. We test where that holds on one 24\,GB NVIDIA L4 with TII's 7B triad: Falcon3-7B (Transformer), Falcon3-Mamba-7B (Mamba-1) and Falcon-H1-7B (parallel Mamba-2 + attention), measuring energy with the NVML hardware counter.
-(1)~\emph{Single stream.} In Hugging Face eager mode both SSM models decode at about half the Transformer's speed; a kernel trace shows the GPU idle 55--59\% of each SSM step, pointing to host kernel-launch overhead. CUDA graphs in \texttt{vLLM} speed them up $1.8$--$1.9\times$, and at 8K context the three models are within about 7\%.
-(2)~\emph{Batched serving.} H1 holds $1.86\times$ more 8K and $2.35\times$ more 16K sequences than Falcon3-7B. Filling that capacity lowers decode energy per token $1.81\times$, but at equal batch size the two are within 0--7\%, and end-to-end at 8K the gap is $1.16\times$.
-(3)~\emph{Arabic.} On identical FLORES+ content H1 uses $3.0\times$ less energy per $\sim$16K-character Arabic document than Falcon3-7B, mostly because its tokenizer needs $2.7\times$ fewer tokens; in English the three are within $1.2\times$. An LLM judge scores every model lower on Arabic, partly because a 384-token cap truncated most Arabic summaries; Falcon3-Mamba-7B has the lowest decode energy but scores below 1.7/5 on faithfulness.
-(4)~\emph{Precision.} Keeping H1's Mamba branch in higher precision lowers average quantization error under NF4 and FP8, though neither difference is statistically established, at a cost in memory and single-stream speed; TII's H1 GPTQ checkpoints cannot be served on \texttt{vLLM} 0.32.
-On this GPU the hybrid's gains come mostly from memory capacity and tokenization, not from cheaper decode steps.
+
+\noindent (1)~\emph{Single stream.} In Hugging Face eager mode both SSM models decode at about half the Transformer's speed; a kernel trace shows the GPU idle 55--59\% of each SSM step, pointing to host kernel-launch overhead. CUDA graphs in vLLM speed them up $1.8$--$1.9\times$, and at 8K context the three models are within about 7\%.
+
+\noindent (2)~\emph{Batched serving.} H1 holds $1.86\times$ more 8K and $2.35\times$ more 16K sequences than Falcon3-7B. Filling that capacity lowers decode energy per token $1.81\times$, but at equal batch size the two are within 0--7\%, and end-to-end at 8K the gap is $1.16\times$.
+
+\noindent (3)~\emph{Arabic.} On identical FLORES+ content H1 uses $3.0\times$ less energy per $\sim$16K-character Arabic document than Falcon3-7B, mostly because its tokenizer needs $2.7\times$ fewer tokens; in English the three are within $1.2\times$. An LLM judge scores every model lower on Arabic, partly because a 384-token cap truncated most Arabic summaries; Falcon3-Mamba-7B has the lowest decode energy but scores below 1.7/5 on faithfulness.
+
+\noindent (4)~\emph{Precision.} Keeping H1's Mamba branch in higher precision lowers average quantization error under NF4 and FP8, though neither difference is statistically established, at a cost in memory and single-stream speed; TII's H1 GPTQ checkpoints cannot be served on vLLM 0.32.
+
+\noindent On this GPU the hybrid's gains come mostly from memory capacity and tokenization, not from cheaper decode steps.
 \end{abstract}
 
 \section{Introduction}
@@ -109,24 +114,17 @@ We ask four questions, each on the same 24\,GB GPU:
     \item \textbf{Precision:} Are SSM projections more sensitive to low-bit quantization, and does keeping them in higher precision help under NF4, under online FP8, and against TII's official 4-bit checkpoints?
 \end{enumerate}
 
-We benchmark the 7B open-weight triad released by TII: \texttt{Falcon3-7B-Instruct} (28-layer GQA Transformer, 12 query / 4 KV heads), \texttt{Falcon3-Mamba-7B-Instruct} (64-layer pure Mamba-1 SSM), and \texttt{Falcon-H1-}\allowbreak\texttt{7B-Instruct} (44-layer parallel Mamba-2 + GQA hybrid), on NVIDIA L4 GPUs (24\,GB GDDR6, 300\,GB/s peak bandwidth, 72\,W TDP), with 50\,Hz \mbox{NVML} power sampling and the NVML hardware energy counter. Our contributions are:
-\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt]
-    \item an open benchmark of the triad from 512 to 16K tokens under eager and CUDA-graph execution, with code, per-trial results and 50\,Hz power traces;
-    \item a kernel-level trace showing that eager SSM decode is bound by host kernel launches, not memory bandwidth;
-    \item batched capacity and decode energy reported both at each model's best batch and at equal batch size, with a decode-length differencing method and its validity limit;
-    \item a content-matched Arabic/English comparison of energy per document and LLM-judged summary quality on FLORES+;
-    \item branch-aware precision results for NF4 and online FP8 on the hybrid, and a test of TII's official 4-bit checkpoints in \texttt{vLLM}.
-\end{itemize}
+We benchmark the three open-weight 7B models released by TII: \texttt{Falcon3-7B-Instruct}, a 28-layer GQA Transformer; \texttt{Falcon3-Mamba-7B-Instruct}, a 64-layer pure Mamba-1 model; and \texttt{Falcon-H1-}\allowbreak\texttt{7B-Instruct}, a 44-layer hybrid that runs Mamba-2 and attention heads in parallel. All runs use NVIDIA L4 GPUs and read energy from the NVML hardware counter (Section~\ref{sec:hw}). Our contributions are:
 
 \section{Related Work}
 \paragraph{State-space models and hybrids.}
 Mamba~\cite{gu_mamba_2024} combines input-dependent selection ($\Delta_t, B_t, C_t$) with a hardware-aware scan kernel; Mamba-2~\cite{dao_mamba2_2024} reformulates selective SSMs through structured state space duality (SSD) so that prefill runs as block matrix multiplications on Tensor Cores. Hybrids combine recurrent and attention layers in different ways: Jamba~\cite{lieber_jamba_2024} interleaves Mamba and attention layers with mixture-of-experts, Zamba~\cite{glorioso_zamba_2024} shares attention blocks across a Mamba backbone, Samba~\cite{ren_samba_2024} pairs Mamba with sliding-window attention, Griffin~\cite{de_griffin_2024} mixes gated linear recurrences with local attention, and Hymba~\cite{dong_hymba_2024} runs attention and SSM heads in parallel within a layer. TII released Falcon Mamba~\cite{tii_falconmamba_2024}, Falcon3~\cite{tii_falcon3_2024} and Falcon-H1~\cite{tii_falconh1_2025}; Falcon-H1 places Mamba-2 heads and GQA heads in parallel within each mixer block and sums their outputs before a SwiGLU MLP.
 
 \paragraph{Serving and scheduling.}
-\texttt{vLLM}~\cite{kwon_vllm_2023} pairs PagedAttention with continuous batching and CUDA graph capture for decode. Orca~\cite{yu_orca_2022} introduced iteration-level scheduling; Sarathi-Serve~\cite{agrawal_sarathi_2024} chunks prefills to avoid stalling ongoing decodes; DistServe~\cite{zhong_distserve_2024} separates prefill and decode onto different GPUs. Our batched experiments use one fixed configuration of \texttt{vLLM} (one prompt prefilled per scheduler step), so the prefill stalls these systems address are present in our workload and are discussed where they affect latency.
+vLLM~\cite{kwon_vllm_2023} pairs PagedAttention with continuous batching and CUDA graph capture for decode. Orca~\cite{yu_orca_2022} introduced iteration-level scheduling; Sarathi-Serve~\cite{agrawal_sarathi_2024} chunks prefills to avoid stalling ongoing decodes; DistServe~\cite{zhong_distserve_2024} separates prefill and decode onto different GPUs. Our batched experiments use one fixed configuration of vLLM (one prompt prefilled per scheduler step), so the prefill stalls these systems address are present in our workload and are discussed where they affect latency.
 
 \paragraph{Quantization.}
-NormalFloat4 (NF4)~\cite{dettmers_qlora_2023} is a 4-bit data type for normally distributed weights, used here through \texttt{bitsandbytes}. GPTQ~\cite{frantar_gptq_2023} and AWQ~\cite{lin_awq_2024} are the post-training 4-bit methods behind TII's official 4-bit checkpoints, and FP8~\cite{micikevicius_fp8_2022} is the 8-bit format used by \texttt{vLLM}'s online W8A8 quantization. Recurrent state updates ($h_t = \bar{A}_t h_{t-1} + \bar{B}_t x_t$) can carry projection errors forward in time, which motivates testing whether the SSM branch is more sensitive.
+NormalFloat4 (NF4)~\cite{dettmers_qlora_2023} is a 4-bit data type for normally distributed weights, used here through bitsandbytes. GPTQ~\cite{frantar_gptq_2023} and AWQ~\cite{lin_awq_2024} are the post-training 4-bit methods behind TII's official 4-bit checkpoints, and FP8~\cite{micikevicius_fp8_2022} is the 8-bit format used by vLLM's online W8A8 quantization. Because recurrent state updates can carry projection errors forward in time, we test whether the SSM branch is more sensitive.
 
 \paragraph{Energy measurement.}
 Zeus~\cite{you_zeus_2023} measures and optimizes GPU energy for deep learning; Samsi et al.~\cite{samsi_words_2023} and Luccioni et al.~\cite{luccioni_power_2024} measure the energy cost of LLM inference across models and tasks. Yang et al.~\cite{yang_nvml_2024} show that NVML power readings are averaged and sampled in ways that can bias short measurements; we therefore read the hardware energy counter over whole runs of seconds to minutes, much longer than the sensor's averaging window. We use the Roofline model~\cite{williams_roofline_2009} for analytical bandwidth utilization.
@@ -137,25 +135,30 @@ The same text costs different numbers of tokens in different languages, so per-t
 \section{Methodology and Systems Telemetry Formulation}
 
 \subsection{Hardware Environment and Idle Power Reconciliation}
-All experiments ran on isolated serverless NVIDIA L4 GPUs (24\,GB GDDR6, $300.0\,\text{GB/s}$ peak bandwidth, $121.0\,\text{TFLOPS}$ dense BF16 peak, $72.0\,\text{W}$ TDP). Our open-source harness (\path{vllm_energy_mfu_profiler.py}) polls board power at 50\,Hz (20\,ms interval) via \texttt{pynvml} while reading NVML hardware cumulative energy counters at phase boundaries.
+\label{sec:hw}
+All experiments ran on isolated serverless NVIDIA L4 GPUs (24\,GB GDDR6, $300.0\,\text{GB/s}$ peak bandwidth, $121.0\,\text{TFLOPS}$ dense BF16 peak, $72.0\,\text{W}$ TDP). Our open-source harness (\path{vllm_energy_mfu_profiler.py}) polls board power at 50\,Hz (20\,ms interval) via pynvml while reading NVML hardware cumulative energy counters at phase boundaries.
 
-Across serverless container instances, pre-load idle power varied between $13.5\,\text{W}$ and $35.4\,\text{W}$ depending on host thermal and driver clock state (\texttt{Falcon3}: $13.5\text{--}16.4\,\text{W}$; \texttt{Mamba}: $33.4\text{--}35.4\,\text{W}$; \texttt{Falcon-H1}: $29.9\text{--}35.3\,\text{W}$), while post-load idle power with resident weights settled between $36.1\,\text{W}$ and $44.4\,\text{W}$ (the upper end in the \texttt{vLLM} containers). Because subtracting pre-load idle power introduces container-start bias across models, we report \textbf{total Joules per decoded token} ($e_{\mathrm{total}}$) as our primary energy metric:
+Idle power differed between containers: from 13.5 to 35.4\,W before the model was loaded, depending on host thermal and clock state,\footnote{Falcon3-7B containers idled at 13.5--16.4\,W, Mamba at 33.4--35.4\,W and H1 at 29.9--35.3\,W.} and from 36.1 to 44.4\,W with the weights resident. Subtracting idle power would therefore build container-start bias into the comparison, so our primary energy metric is \textbf{total joules per decoded token}:
 \begin{equation}
 e_{\mathrm{total}} = \frac{\int_{t_{\mathrm{start}}}^{t_{\mathrm{end}}} P(t)\,dt}{M}
 \end{equation}
-where $M=127$ steady-state decode steps (excluding the first token generated at the end of prefill). Dynamic marginal energy is logged in our public dataset strictly for within-container reference.
+where $M=127$ steady-state decode steps (the first token, produced by prefill, is excluded). Idle-subtracted energy is in the public dataset for within-container reference only.
 
 \subsection{Analytical Persistent State, Peak VRAM, and Roofline MBU}
-To separate intrinsic architectural state scaling from transient framework workspace allocations, we record both \textbf{Analytical Persistent State} (exact KV cache plus SSM convolutional and recurrent state tensors computed from model configuration dimensions) and \textbf{Peak Prefill $\Delta$VRAM} ($\texttt{torch.cuda.max\_memory\_allocated()} - \text{static weights}$). Because single-stream decode ($B=1$) has an arithmetic intensity of $\approx 1\,\text{FLOP/byte}$ (yielding Model FLOPs Utilization of $0.11\%\text{--}0.24\%$), performance is at best bound by GDDR6 bandwidth. We compute analytical Model Bandwidth Utilization (MBU) as:
+We separate the memory a model needs by design from what the framework allocates temporarily. \textbf{Analytical persistent state} is the exact KV cache plus SSM convolution and recurrent state, computed from each model's configuration. \textbf{Peak prefill $\Delta$VRAM} is the peak allocated memory minus the static weights, so it also includes temporary prefill workspace.
+
+Single-stream decode ($B=1$) performs about one FLOP per byte read, so Model FLOPs Utilization is only 0.11--0.24\% and decode is at best bound by GDDR6 bandwidth. We therefore report analytical Model Bandwidth Utilization (MBU):
 \begin{equation}
 \mathrm{MBU}(\%) = \frac{\left(\mathrm{Bytes}_{\mathrm{weights}} + \mathrm{Bytes}_{\mathrm{KV}}(\bar{N}) + 2 \cdot \mathrm{Bytes}_{\mathrm{SSM}}\right) \times \mathrm{TPS}_{\mathrm{decode}}}{\mathrm{BW}_{\mathrm{peak}}} \times 100
 \end{equation}
-where $\mathrm{BW}_{\mathrm{peak}} = 300.0\,\text{GB/s}$. We emphasize that this is an analytical model-based estimate of weight and state traffic rather than a hardware performance counter measurement.
+where $\mathrm{BW}_{\mathrm{peak}} = 300\,\text{GB/s}$. MBU is an analytical estimate of weight and state traffic, not a hardware counter measurement.
 
 \subsection{Quantization Recipes and Bilingual Fidelity Protocol}
-We evaluate three precision recipes: native \texttt{bf16}, uniform 4-bit NormalFloat (\texttt{int4\_uniform} via \texttt{bitsandbytes} double quantization), and branch-aware mixed precision (\texttt{int4\_mixed\_ssm}, using \texttt{llm\_int8\_skip\_modules} to retain Mamba projections in BF16 while quantizing Attention and SwiGLU MLP projections to NF4).
+We compare three precision recipes: native BF16 (\texttt{bf16}); uniform 4-bit NormalFloat on every linear layer (\texttt{int4\_uniform}); and branch-aware mixed precision (\texttt{int4\_mixed\_ssm}), which keeps the Mamba projections in BF16 and quantizes only the attention and MLP projections to NF4.\footnote{Both NF4 recipes use bitsandbytes with double quantization; the mixed recipe skips Mamba modules via \texttt{llm\_int8\_skip\_modules}.}
 
-Because the three models use different tokenizers, raw perplexity cannot be compared across architectures. Instead, we evaluate within-model relative perplexity drift ($\Delta\text{PPL}\% = (\mathrm{PPL}_Q - \mathrm{PPL}_{\mathrm{bf16}}) / \mathrm{PPL}_{\mathrm{bf16}} \times 100$) and token-level forward Kullback-Leibler divergence $\mathrm{KL}(P_{\mathrm{bf16}} \parallel Q)$ across a 24-passage bilingual corpus (12 English technical passages and 12 Arabic technical/UAE passages; 2,179 scored tokens for \texttt{Falcon-H1-7B}, 3,751 for \texttt{Falcon3-7B}, and 4,511 for \texttt{Falcon3-Mamba-7B}). Passage-level standard errors ($n=24$) are reported for $\Delta\text{PPL}\%$ and token-level standard errors for KL divergence. Complementing continuous distributional metrics, we evaluate functional accuracy on a deterministic 200-unique-item zero-shot multiple-choice benchmark spanning four domains (50 distinct linear algebra equations, 50 distinct systems/ML architecture questions, 50 distinct Arabic/science questions, and 50 distinct multi-needle key-value recall tasks), reporting binomial standard errors ($\sqrt{p(1-p)/200}$). This benchmark is in-house and scores the chat models by their next-token probability for A/B/C/D, which may penalize models that prefer to answer in free form.
+Because the three models use different tokenizers, raw perplexity cannot be compared across them. We therefore measure each model's drift from its own BF16 baseline, $\Delta\text{PPL}\% = (\mathrm{PPL}_Q - \mathrm{PPL}_{\mathrm{bf16}}) / \mathrm{PPL}_{\mathrm{bf16}} \times 100$, and the token-level divergence $\mathrm{KL}(P_{\mathrm{bf16}} \parallel Q)$, on a 24-passage corpus of 12 English and 12 Arabic technical passages.\footnote{2,179 scored tokens for Falcon-H1-7B, 3,751 for Falcon3-7B and 4,511 for Falcon3-Mamba-7B. We report passage-level standard errors ($n=24$) for $\Delta$PPL and token-level standard errors for KL.}
+
+We also measure task accuracy on an in-house 200-item multiple-choice benchmark with four 50-item domains: linear equations, systems and ML architecture, Arabic and science questions, and multi-needle key-value recall. Each item is scored by the model's next-token probability for A/B/C/D, which may penalize chat models that prefer to answer in free form; we report binomial standard errors.
 
 \section{Phase 1: Single-Stream Results}
 
@@ -166,7 +169,7 @@ Table~\ref{tab:crossover} and Figure~\ref{fig:crossover} present the BF16 contex
 \centering
 \footnotesize
 \setlength{\tabcolsep}{7.5pt}
-\caption{Hugging Face eager BF16 context sweep across sequence lengths ($N \in [512, 16384]$) on an isolated NVIDIA L4 GPU ($n=5$ trials, mean $\pm$ std). Analytical state reflects exact KV cache and SSM recurrent buffers; peak VRAM includes transient prefill workspace. Elevated TTFT standard deviation on \texttt{Falcon-H1-7B} at $N=512$ and $4096$ comes from a first-trial cold-shape spike: a re-run with per-trial logging gives $677$ and $1{,}762$\,ms on trial 1, then $194.6 \pm 5.6$ and $1{,}573.5 \pm 7.3$\,ms over trials 2--5.}
+\caption{Hugging Face eager BF16 context sweep across sequence lengths ($N \in [512, 16384]$) on an isolated NVIDIA L4 GPU ($n=5$ trials, mean $\pm$ std). Analytical state reflects exact KV cache and SSM recurrent buffers; peak VRAM includes transient prefill workspace. Elevated TTFT standard deviation on Falcon-H1-7B at $N=512$ and $4096$ comes from a first-trial cold-shape spike: a re-run with per-trial logging gives $677$ and $1{,}762$\,ms on trial 1, then $194.6 \pm 5.6$ and $1{,}573.5 \pm 7.3$\,ms over trials 2--5.}
 \label{tab:crossover}
 \begin{tabular}{rrrrrr}
 \toprule
@@ -196,11 +199,11 @@ Table~\ref{tab:crossover} and Figure~\ref{fig:crossover} present the BF16 contex
 \end{tabular}
 \end{table}
 
-\paragraph{Transformer Bandwidth Decay vs.\ Flat SSM Decode.}
-As prompt context increases from 512 to 16,384 tokens, \texttt{Falcon3-7B} eager decode throughput declines by 27.6\% (from $16.43 \pm 0.03$ to $11.90 \pm 0.04\,\text{tok/s}$) and total decode energy per token increases by 38.3\% (from $4.376 \pm 0.034$ to $6.052 \pm 0.027\,\text{J/tok}$) due to growing KV cache reads on each step. Conversely, decode throughput varies by at most 1.7\% across the 512--16K range for both \texttt{Falcon3-Mamba-7B} ($9.38 \to 9.41\,\text{tok/s}$) and \texttt{Falcon-H1-7B} ($9.02 \to 9.03\,\text{tok/s}$). Nevertheless, under eager execution, \texttt{Falcon3-7B} remains faster and more energy-efficient than both SSM models at every context length up to 16K. As shown in Section~\ref{sec:vllm_results}, this eager gap is consistent with sequential Python/CUDA kernel dispatch overhead across 44--64 layers rather than hardware memory bandwidth saturation.
+\paragraph{Transformer decode slows with context; SSM decode does not.}
+From 512 to 16K tokens, Falcon3-7B's eager decode slows by 27.6\% and its energy per token rises by 38.3\%, because every step reads a growing KV cache. Mamba and H1 change by at most 1.7\% over the same range. Even so, in eager mode Falcon3-7B is faster and more energy-efficient than both SSM models at every context up to 16K (Table~\ref{tab:crossover}). Section~\ref{sec:vllm_results} shows that this gap comes from kernel launch overhead, not memory bandwidth.
 
-\paragraph{Persistent State Scaling and Peak VRAM Parity.}
-In analytical persistent state at 16K context, \texttt{Falcon3-7B} requires $1{,}792\,\text{MiB}$ of KV cache, whereas hybrid \texttt{Falcon-H1-7B} requires only $771\,\text{MiB}$ ($2.3\times$ smaller) and pure \texttt{Falcon3-Mamba-7B} requires a constant $20\,\text{MiB}$. In total peak allocated VRAM, \texttt{Falcon-H1-7B} and \texttt{Falcon3-7B} reach near-parity around $N=2{,}048$ ($14{,}902.9\,\text{MiB}$ vs.\ $14{,}900.5\,\text{MiB}$, a $2.4\,\text{MiB}$ difference). By $N=16{,}384$, \texttt{Falcon-H1-7B} saves $1{,}671\,\text{MiB}$ of peak VRAM compared to \texttt{Falcon3-7B} ($17{,}038.4\,\text{MiB}$ vs.\ $18{,}709.2\,\text{MiB}$). Notably, although \texttt{Falcon3-Mamba-7B} has a fixed $20\,\text{MiB}$ persistent state, its empirical peak VRAM reaches $20{,}412.4\,\text{MiB}$ ($\Delta\text{VRAM} \approx 6{,}516\,\text{MiB}$) at 16K due to transient prefill workspace allocations in the PyTorch execution path.
+\paragraph{H1's state grows much more slowly.}
+At 16K tokens, Falcon3-7B's KV cache takes 1,792\,MiB, H1's state $2.3\times$ less (771\,MiB), and Mamba's a constant 20\,MiB. Peak memory is nearly equal for Falcon3-7B and H1 around 2K tokens; by 16K, H1 peaks 1,671\,MiB lower. Mamba's small state does not translate into low peak memory in eager PyTorch: temporary prefill buffers ($\Delta$VRAM $\approx$ 6,516\,MiB) push its peak to 20,412\,MiB at 16K, the highest of the three.
 
 \begin{figure}[t!]
 \centering
@@ -241,28 +244,32 @@ Table~\ref{tab:quant} and Figure~\ref{fig:quant} report the quantization ablatio
 \end{tabular}
 \end{table}
 
-\paragraph{Absence of Catastrophic Collapse on the 200-Unique-Item Benchmark.}
-Across all three architectures, 4-bit NormalFloat quantization preserves functional accuracy on the 200-unique-item zero-shot benchmark within about 1.7 binomial standard errors of BF16 (\texttt{Falcon3-Mamba-7B}: $50.0\% \to 55.5\% \to 49.0\%$; \texttt{Falcon-H1-7B}: $90.0\% \to 93.5\% \to 93.0\%$; \texttt{Falcon3-7B}: $75.0\% \to 71.0\%$). Where quantized models score numerically higher than their BF16 baseline (e.g., $55.5\%$ vs.\ $50.0\%$ on Mamba, $93.5\%/93.0\%$ vs.\ $90.0\%$ on H1), these differences are at most about 1.7 binomial standard errors ($\pm 1.7\%\text{--}3.5\%$) and are consistent with evaluation noise rather than capability enhancement; per-item results were not kept, so we could not run a paired test. On pure \texttt{Falcon3-Mamba-7B}, where every mixer block is an SSM layer, skipping \texttt{mamba} modules in \mbox{\texttt{int4\_mixed\_ssm}} leaves 99.9\% of weights in BF16 ($13{,}880.7$ vs.\ $13{,}896.7\,\text{MiB}$); this serves strictly as a positive control verifying that our module skip-list isolates the recurrent path ($\mathrm{KL} = 0.0045 \pm 0.0001$, 97.5\% top-1 agreement).
+\paragraph{NF4 does not break any model.}
+On the 200-item benchmark, every 4-bit recipe stays within about 1.7 binomial standard errors of BF16 for all three models (Table~\ref{tab:quant}). Where a quantized model scores slightly higher, as Mamba and H1 do, the difference is within evaluation noise; we did not keep per-item results, so no paired test was possible.
+
+On Falcon3-Mamba-7B, where every mixer block is an SSM layer, the mixed recipe leaves 99.9\% of the weights in BF16. It serves as a positive control: the skip-list isolates the recurrent path, and KL to BF16 is nearly zero (0.0045, 97.5\% top-1 agreement).
 
 \begin{figure}[t!]
 \centering
 \includeresultfigure{benchmark_quant-ablation_charts.pdf}
-\caption{Quantization ablation across the 7B triad. (a) Relative perplexity drift ($\Delta\text{PPL}\% \pm \text{SE}$, $n=24$ passages) vs.\ static weight footprint; (b) Token-level logit $\mathrm{KL}(P_{\mathrm{bf16}} \parallel Q)$ ($\pm \text{SE}$); (c) 200-unique-item zero-shot benchmark accuracy (\% $\pm$ SE); (d) Total decode energy per token at $N=8{,}192$. In panels (b), (c), and (d), \texttt{int4\_mixed\_ssm} is omitted (annotated as N/A) for \texttt{Falcon3-7B} because the pure Transformer architecture contains no SSM branch to skip.}
+\caption{Quantization ablation across the 7B triad. (a) Relative perplexity drift ($\Delta\text{PPL}\% \pm \text{SE}$, $n=24$ passages) vs.\ static weight footprint; (b) Token-level logit $\mathrm{KL}(P_{\mathrm{bf16}} \parallel Q)$ ($\pm \text{SE}$); (c) 200-unique-item zero-shot benchmark accuracy (\% $\pm$ SE); (d) Total decode energy per token at $N=8{,}192$. In panels (b), (c), and (d), \texttt{int4\_mixed\_ssm} is omitted (annotated as N/A) for Falcon3-7B because the pure Transformer architecture contains no SSM branch to skip.}
 \label{fig:quant}
 \end{figure}
 
-\paragraph{Fidelity vs.\ Latency of Branch-Aware Mixed Precision on Falcon-H1.}
-On parallel hybrid \texttt{Falcon-H1-7B}, uniform NF4 achieves the largest static weight reduction (66.3\%, $14{,}477 \to 4{,}874$\,MiB). Branch-aware mixed precision (\mbox{\texttt{int4\_mixed\_ssm}}) retains Mamba-2 projections in BF16 while quantizing Attention and SwiGLU MLP projections to NF4, saving 53.4\% ($14{,}477 \to 6{,}740$\,MiB). Protecting the Mamba branch costs $1{,}866$\,MiB more than uniform NF4 and gives \textbf{17.4\% lower token-level KL divergence} on the 24-passage corpus ($2{,}179$ tokens; $0.091 \pm 0.004$ vs.\ $0.110 \pm 0.006$) and higher top-1 token agreement (85.6\% vs.\ 84.5\%). The KL standard errors are token-level and unpaired, while tokens within a passage are correlated and the two recipes are scored on the same tokens, so we read this as lower on average rather than as a significance result. The perplexity drift difference ($+1.96 \pm 1.18\%$ vs.\ $+2.38 \pm 1.62\%$) is not significant. Under eager \mbox{\texttt{bitsandbytes}} execution, keeping 1{,}866\,MiB of Mamba weights in BF16 adds memory reads and mixed-dtype kernel dispatches: at 8K context, \mbox{\texttt{int4\_mixed\_ssm}} runs at $6.64 \pm 0.05\,\text{tok/s}$ and $8.162\,\text{J/tok}$ against $6.66 \pm 0.02\,\text{tok/s}$ and $7.301\,\text{J/tok}$ for uniform NF4, and its peak memory is $7{,}001$\,MiB at $N=512$ and $8{,}080.5$\,MiB (7.9\,GiB) at $N=8{,}192$. Finally, while \mbox{\texttt{bitsandbytes}} NF4 speeds up dense Transformer decode by 30.9\% at 8K ($14.19 \to 18.58\,\text{tok/s}$), on-the-fly dequantization across the SSM projections slows eager decode on Mamba and H1 by 23--26\%.
+\paragraph{Protecting H1's Mamba branch: lower error, more memory.}
+On Falcon-H1-7B, uniform NF4 shrinks the weights by 66\% and the mixed recipe by 53\%, so protecting the Mamba branch costs 1,866\,MiB more. In return, token-level KL to BF16 is \textbf{17.4\% lower} (0.091 vs.\ 0.110) and top-1 agreement slightly higher (85.6\% vs.\ 84.5\%). The KL standard errors are token-level and unpaired, while tokens within a passage are correlated and both recipes are scored on the same tokens, so we read this as lower on average rather than a significance result. The perplexity-drift difference is not significant.
 
-\subsection{\texttt{vLLM} (CUDA Graphs) vs.\ Hugging Face Eager: Roofline and Energy}
+Under eager bitsandbytes, the protected recipe brings no speed benefit: at 8K it decodes at the same speed as uniform NF4 and uses about 12\% more energy per token. Its peak memory is 7,001\,MiB at $N=512$ and 8,080\,MiB (7.9\,GiB) at 8K. More broadly, bitsandbytes NF4 speeds up Falcon3-7B decode by 31\% at 8K but slows Mamba and H1 by 23--26\%, because dequantizing the SSM projections on the fly adds work to an already launch-bound step.
+
+\subsection{vLLM (CUDA Graphs) vs.\ Hugging Face Eager: Roofline and Energy}
 \label{sec:vllm_results}
-Table~\ref{tab:vllm} and Figure~\ref{fig:vllm} compare Hugging Face eager execution against \texttt{vLLM} v1 with CUDA graph capture across all 18 (architecture, context, engine) configurations.
+Table~\ref{tab:vllm} and Figure~\ref{fig:vllm} compare Hugging Face eager execution against vLLM v1 with CUDA graph capture across all 18 (architecture, context, engine) configurations.
 
 \begin{table}[ht!]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{6.5pt}
-\caption{\texttt{vLLM} v1 (CUDA graph capture) vs.\ Hugging Face eager execution across sequence lengths ($n=5$ trials, mean $\pm$ std). Analytical MBU is relative to NVIDIA L4 300\,GB/s GDDR6 peak; MFU is 0.11\%--0.24\% at $B=1$ (attention FLOPs counted per query head).}
+\caption{vLLM v1 (CUDA graph capture) vs.\ Hugging Face eager execution across sequence lengths ($n=5$ trials, mean $\pm$ std). Analytical MBU is relative to NVIDIA L4 300\,GB/s GDDR6 peak; MFU is 0.11\%--0.24\% at $B=1$ (attention FLOPs counted per query head).}
 \label{tab:vllm}
 \begin{tabular}{rllrrrr}
 \toprule
@@ -301,31 +308,50 @@ Table~\ref{tab:vllm} and Figure~\ref{fig:vllm} compare Hugging Face eager execut
 \end{tabular}
 \end{table}
 
-\paragraph{CUDA Graph Amortization Eliminates the Eager SSM Bottleneck.}
-Capturing CUDA graphs in \texttt{vLLM} accelerates decode throughput by $1.8\text{--}1.9\times$ for both \texttt{Falcon3-Mamba-7B} ($9.51 \to 17.27\,\text{tok/s}$ at 8K) and \texttt{Falcon-H1-7B} ($8.96 \to 16.15\,\text{tok/s}$ at 8K), raising analytical GDDR6 MBU from $\approx 46\%$ to $84.1\%\text{--}84.8\%$ and cutting total decode energy per token by 39--41\% (Mamba) and 39--42\% (H1). By contrast, \texttt{Falcon3-7B} already achieves $75.0\%\text{--}82.0\%$ analytical MBU in eager mode and gains only $1.07\text{--}1.17\times$ under \texttt{vLLM} ($14.19 \to 16.55\,\text{tok/s}$ at 8K, $87.5\%$ MBU).
+\paragraph{CUDA graphs remove the eager SSM penalty.}
+Under CUDA graphs in vLLM, both SSM models decode $1.8$--$1.9\times$ faster than in eager mode, their analytical MBU rises from about 46\% to about 84\%, and their energy per token falls by 39--42\% (Table~\ref{tab:vllm}). Falcon3-7B already reaches 75--82\% MBU in eager mode and gains only $1.07$--$1.17\times$.
 
-\paragraph{8K Serving Hierarchy under Graph Execution.}
-When host dispatch overhead is amortized via CUDA graphs in \texttt{vLLM}, \texttt{Falcon3-Mamba-7B} becomes the fastest and most energy-efficient architecture at $N=8{,}192$ ($17.27 \pm 0.01\,\text{tok/s}$, $4.152 \pm 0.012\,\text{J/tok}$), outperforming \texttt{Falcon3-7B} ($16.55 \pm 0.02\,\text{tok/s}$, $4.348 \pm 0.011\,\text{J/tok}$) by 4.4\% in speed and 4.5\% in energy efficiency. While \texttt{Falcon3-7B} throughput declines by 5.6\% from 512 to 8K under \texttt{vLLM} ($17.54 \to 16.55\,\text{tok/s}$), \texttt{Falcon3-Mamba-7B} remains completely flat ($17.26 \to 17.27\,\text{tok/s}$). Parallel hybrid \texttt{Falcon-H1-7B} exhibits only a 2.7\% change from 512 to 8K ($16.59 \to 16.15\,\text{tok/s}$) and trails \texttt{Falcon3-7B} by $\approx 2.4\%$ at 8K while using $2.3\times$ less persistent state memory.
+\paragraph{With graphs, the three models are within 7\%.}
+At 8K tokens under vLLM, Falcon3-Mamba-7B is the fastest and most energy-efficient model, about 4.5\% ahead of Falcon3-7B on both. Mamba's speed is flat from 512 to 8K, H1's changes by 2.7\%, and Falcon3-7B's falls by 5.6\%. H1 trails Falcon3-7B by about 2.4\% at 8K while holding $2.3\times$ less persistent state.
 
 \begin{figure}[t!]
 \centering
 \includeresultfigure[width=0.92\textwidth]{benchmark_vllm_mfu_charts.pdf}
-\caption{\texttt{vLLM} (CUDA graphs) vs.\ Hugging Face eager execution across sequence lengths $N \in \{512, 2048, 8192\}$ ($n=5$ trials, mean $\pm$ std). (a) Decode throughput; (b) Analytical GDDR6 MBU (\%); (c) Total decode energy per token; (d) Prefill TTFT.}
+\caption{vLLM (CUDA graphs) vs.\ Hugging Face eager execution across sequence lengths $N \in \{512, 2048, 8192\}$ ($n=5$ trials, mean $\pm$ std). (a) Decode throughput; (b) Analytical GDDR6 MBU (\%); (c) Total decode energy per token; (d) Prefill TTFT.}
 \label{fig:vllm}
 \end{figure}
 
 \section{Phase 2: Batched Serving, Content-Matched Arabic, and FP8}
 \label{sec:phase2}
-All results above are at $B=1$; Phase~2 asks what changes when many sequences share the GPU. We re-run the triad on the same GPU type under batched \texttt{vLLM} 0.32.0 serving (\texttt{gpu\_memory\_utilization}$=0.92$, \texttt{max\_model\_len}$=N+192$, prefix caching off). \texttt{max\_num\_batched\_tokens} equals \texttt{max\_model\_len}, so the scheduler prefills about one prompt per step. Capacity and batching experiments use synthetic prompts of random token IDs; all $B$ requests are submitted at once with identical lengths, and decoding is greedy with 128 generated tokens. Decode throughput and energy are isolated by \emph{decode-length differencing}: each batch runs the same prompts with 64 and with 128 output tokens, so prefill cancels and the difference is 64 full-batch decode steps. This holds only while $B$ is at most the short run length: with one prefill per step, at larger $B$ the early requests generate part of their extra tokens while later prompts are still prefilling. We therefore re-measured Falcon3-Mamba-7B at $B=128$ and 256 with 320 and 448 output tokens; the earlier 64/128 values there were within 4\% of the re-measured ones, inside the 5--13\% run-to-run spread of those points, so the bias was small in practice. These runs use \texttt{max\_model\_len}$=N+512$ to fit the longer outputs. \emph{End-to-end} J/token divides the whole 128-token run's energy (prefill included) by the generated tokens, so with 2K--16K-token inputs it is dominated by prefill. Energy comes from the NVML hardware counter; $n=5$ (Falcon3, H1) or $n=3$ (Mamba and the experiments below). Reported standard deviations are within one container. Across containers, a configuration change that left the model identical (\texttt{fp8\_keep\_mamba}) moved large-batch throughput by 9\%, and the 8K headline ratio, repeated in three containers, ranged from $1.76$ to $1.81\times$. In the batching runs board power stays at 70.8--73.0\,W at every point, so J/token $\approx 72\,\text{W}/\text{throughput}$.
+All results above are at $B=1$. Phase~2 asks what changes when many sequences share the GPU. In short:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=3pt]
+    \item \textbf{Capacity, not cheaper steps.} H1 holds $1.86\times$ more concurrent 8K sequences and $2.35\times$ more 16K sequences than Falcon3-7B. Filling that capacity lowers decode energy per token about $1.8\times$, but at equal batch size the two models are within 0--7\%.
+    \item \textbf{Arabic.} On identical content, H1 spends $3.0\times$ less energy per long Arabic document than Falcon3-7B, mostly because its tokenizer needs far fewer tokens.
+    \item \textbf{FP8.} FP8 halves the weights and erases H1's end-to-end lead at 8K. Keeping H1's Mamba branch in BF16 cuts the perplexity drift by about a third (suggestive, not significant).
+    \item \textbf{Quality.} The model with the lowest decode energy, Falcon3-Mamba-7B, does not produce usable summaries, and every model scores lower in Arabic, partly because of the output cap.
+\end{itemize}
 
-\paragraph{Capacity and decode energy.}
-\texttt{vLLM}'s reported concurrency for Falcon3-7B / H1 is 22.4 / 24.3 at 2K, 5.45 / 10.1 at 8K and 2.09 / 4.92 at 16K (H1/Falcon3 $=1.09\times$, $1.86\times$, $2.35\times$); Falcon3-Mamba-7B holds 268--308 sequences at every context. Capacity$+1$ points confirm the limit at 8K and 16K and for H1 at 2K (throughput drops 21--37\%); at 2K Falcon3-7B fits 23, because \texttt{vLLM} sizes capacity at \texttt{max\_model\_len} ($N+192$) rather than the $N+128$ tokens actually used ($B=23$: 0.272\,J/tok, still a tie with H1). At each model's best within-capacity batch, H1's decode energy is $1.81\times$ lower at 8K (0.628 vs.\ 1.137\,J/tok at $B=10$ vs.\ 5) and $1.82\times$ lower at 16K ($B=4$ vs.\ 2), and tied at 2K (Table~\ref{tab:phase2}, Figure~\ref{fig:phase2}). This advantage comes from batch size: at equal $B$ the two models are within 0--7\% (8K, $B=4$: 1.252 vs.\ 1.286\,J/tok; 16K, $B=2$: 2.432 vs.\ 2.590; at 2K, $B=16$, Falcon3-7B is 4\% lower). End-to-end, prefill dominates and the gap narrows to $1.16\times$ (8K) and $1.19\times$ (16K); at 2K Falcon3-7B is 7\% lower. Falcon3-Mamba-7B has by far the lowest decode energy at large batch (0.046\,J/tok at 2K and 0.048 at 8K, $B=256$), but its prefill is $1.4$--$1.5\times$ slower per token, so end-to-end it only matches the better attention model (0.620 vs.\ 0.600\,J/tok at 2K; 2.04 vs.\ 2.13 at 8K), and it scores 50\% vs.\ 90\% for H1 on our in-house 200-item benchmark.
+\subsection{Setup}
+\label{sec:phase2_setup}
+We serve the triad with vLLM 0.32.0 on the same GPU type, with settings fixed across models.\footnote{GPU memory utilization 0.92; maximum model length $N+192$ tokens ($N+512$ for the Mamba re-measurement); maximum batched tokens equal to the maximum model length; prefix caching off. With these settings the scheduler prefills about one prompt per step.} Capacity and batching runs use synthetic prompts of random token IDs. All $B$ requests are submitted at once with identical lengths, and decoding is greedy.
+
+To isolate decode, each batch runs the same prompts twice, with 64 and with 128 output tokens. Prefill cancels in the difference, which is 64 decode steps at full batch. This holds only while $B$ is at most the short run length, so Falcon3-Mamba-7B at $B=128$ and 256 was re-measured with 320 and 448 output tokens.\footnote{Because the scheduler prefills one prompt per step, at $B>64$ early requests generate part of their extra tokens while later prompts are still prefilling. The earlier 64/128 values for Mamba were within 4\% of the re-measured ones, inside those points' 5--13\% run-to-run spread.} \emph{End-to-end} J/token divides a whole 128-token run's energy, prefill included, by the generated tokens; with 2K--16K-token inputs it is dominated by prefill.
+
+Energy comes from the NVML hardware counter, with $n=5$ trials for Falcon3-7B and H1 and $n=3$ for Mamba and the experiments below. Standard deviations are within one container. Across containers, large-batch throughput moved by up to 9\%, and the 8K headline ratio ranged from $1.76$ to $1.81\times$ over three containers. Board power stays at 71--73\,W in every batching run, so J/token is roughly $72\,\text{W}$ divided by throughput.
+
+\subsection{Capacity, not cheaper decode steps}
+\label{sec:phase2_capacity}
+H1's smaller per-sequence state lets vLLM hold $1.86\times$ more concurrent sequences than Falcon3-7B at 8K and $2.35\times$ more at 16K; at 2K the two are close (Table~\ref{tab:phase2}, Figure~\ref{fig:phase2}).\footnote{Running one request above the reported capacity cuts throughput by 21--37\% at 8K and 16K, confirming the limit. At 2K Falcon3-7B actually fits 23 sequences, because vLLM sizes capacity for $N+192$ tokens while the runs use $N+128$; at $B=23$ (0.272\,J/token) it ties with H1.} At each model's best batch, that capacity lowers H1's decode energy per token $1.81\times$ at 8K ($B=10$ vs.\ 5) and $1.82\times$ at 16K ($B=4$ vs.\ 2).
+
+The advantage comes from batch size, not from cheaper steps. At equal $B$ the two models are within 0--7\%; at 8K and $B=4$, for example, H1 uses 1.252\,J/token against 1.286 for Falcon3-7B.\footnote{At 16K and $B=2$: 2.432 vs.\ 2.590\,J/token. At 2K and $B=16$, Falcon3-7B is 4\% lower.} End-to-end, prefill dominates and H1's lead narrows to $1.16\times$ at 8K and $1.19\times$ at 16K; at 2K Falcon3-7B is 7\% lower.
+
+Falcon3-Mamba-7B fits more than 250 sequences at every context and has by far the lowest decode energy, about 0.05\,J/token at $B=256$. Its prefill, however, is $1.4$--$1.5\times$ slower per token, so end-to-end it only matches the better attention model (0.620 vs.\ 0.600\,J/token at 2K; 2.04 vs.\ 2.13 at 8K), and it scores 50\% against H1's 90\% on our 200-item benchmark.
 
 \begin{table}[tbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\caption{Phase 2 on one NVIDIA L4 (\texttt{vLLM} 0.32.0). Top: best within-capacity batch, decode J/token by length differencing and end-to-end J per generated token (128 outputs). Bottom: online FP8 at 8K, with BF16 baselines from the same container; decode at $B=\min(\lfloor\text{capacity}\rfloor, 64)$; $\Delta$PPL on the 24-passage corpus. $^{a}$E1 engine; the engines used for Mamba's large-batch points report 267. Mamba $B=256$ decode uses 320/448 output tokens ($1{,}502 \pm 196$\,tok/s and $0.048 \pm 0.007$\,J/tok at 8K, $n=3$); its end-to-end value is from the 128-token run.}
+\caption{Phase 2 results on one NVIDIA L4 (vLLM 0.32.0). Top: each model's best within-capacity batch. Bottom: online FP8 at 8K, with BF16 baselines from the same container. Decode J/token is by length differencing; end-to-end (E2E) is J per generated token over a whole 128-token run.}
 \label{tab:phase2}
 \begin{tabular}{llrrrrr}
 \toprule
@@ -335,69 +361,91 @@ All results above are at $B=1$; Phase~2 asks what changes when many sequences sh
 2K & Falcon-H1-7B & 24.3 & 24 & 266 & 0.270 & 0.645 \\
 8K & Falcon3-7B & 5.45 & 5 & 63 & 1.137 & 2.46 \\
 8K & Falcon-H1-7B & 10.1 & 10 & 115 & 0.628 & 2.13 \\
-8K & Falcon3-Mamba-7B & 302$^{a}$ & 256 & 1,502 & 0.048 & 2.04 \\
+8K & Falcon3-Mamba-7B & 302$^{a}$ & 256$^{b}$ & 1,502 & 0.048 & 2.04 \\
 16K & Falcon3-7B & 2.09 & 2 & 28 & 2.590 & 5.40 \\
 16K & Falcon-H1-7B & 4.92 & 4 & 51 & 1.424 & 4.53 \\
 \midrule
 \textbf{8K} & \textbf{FP8 config} & \textbf{Capacity} & \textbf{Weights GiB} & \textbf{$B{=}1$ tok/s} & \textbf{Decode J/tok} & \textbf{E2E J/tok} \\
 \midrule
- & Falcon3-7B BF16 (same container) & 5.46 & 13.93 & 16.5 & 1.099 & 2.46 \\
- & Falcon-H1-7B BF16 (same container) & 10.1 & 14.23 & 16.1 & 0.626 & 2.13 \\
+ & Falcon3-7B BF16 & 5.46 & 13.93 & 16.5 & 1.099 & 2.46 \\
+ & Falcon-H1-7B BF16 & 10.1 & 14.23 & 16.1 & 0.626 & 2.13 \\
  & Falcon3-7B FP8 ($\Delta$PPL $-0.80\%$) & 12.0 & 7.75 & 26.9 & 0.486 & 1.51 \\
  & Falcon-H1-7B FP8 ($+2.05\%$) & 23.0 & 8.06 & 26.1 & 0.369 & 1.57 \\
  & H1 FP8, Mamba BF16 ($+1.31\%$) & 20.9 & 9.14 & 23.1 & 0.308 & 1.52 \\
 \bottomrule
 \end{tabular}
+
+\vspace{3pt}
+\parbox{0.95\textwidth}{\scriptsize $^{a}$Capacity engine; the engines used for Mamba's large-batch points report 267. $^{b}$Decode from 320/448 output tokens ($1{,}502 \pm 196$\,tok/s, $0.048 \pm 0.007$\,J/tok, $n=3$); E2E from the 128-token run. FP8 rows: decode at $B=\min(\lfloor\text{capacity}\rfloor, 64)$; $\Delta$PPL on the 24-passage corpus.}
 \end{table}
 
 \begin{figure}[tbp]
 \centering
 \includeresultfigure[width=0.92\textwidth]{phase2_batching_charts.pdf}
-\caption{Phase 2 batched serving on one L4. (a) Decode throughput and (b) decode J/token vs.\ batch size (length differencing; dotted connectors mark over-capacity points; Mamba $B>64$ re-measured with 320/448 output tokens); (c) \texttt{vLLM}-reported capacity; (d) decode-only vs.\ end-to-end J/token at each model's best batch.}
+\caption{Batched serving on one L4. (a) Decode throughput and (b) decode J/token vs.\ batch size; hollow markers are one request over capacity, and Mamba $B>64$ uses 320/448 output tokens. (c) Sequences that fit, as reported by vLLM. (d) Decode-only (bars) vs.\ end-to-end (diamonds) J/token at each model's best batch.}
 \label{fig:phase2}
 \end{figure}
 
-\paragraph{Same content in Arabic and English.}
-J/token is not comparable across tokenizers: H1 needs $2.9\times$ fewer tokens than Falcon3-7B for the same Arabic text on our 24-passage corpus, and $2.7\times$ fewer on FLORES+. We therefore built content-matched documents from FLORES+ parallel sentences (20 documents of $\sim$4K Arabic characters and 12 of $\sim$16K, with the English side using the same sentence IDs) and asked each model to summarize every document in its own language, all documents submitted at once. On the $\sim$16K Arabic group (Figure~\ref{fig:phase2_e3}) H1 uses 166\,J per document vs.\ 502 for Falcon3-7B ($3.0\times$) and 586 for Mamba, and serves 1,561 documents/hour vs.\ 514 and 440; on the same content in English the three are within $1.2\times$ (149 / 179 / 173\,J). Two mechanisms compound: H1's tokenizer needs 4,636 tokens per $\sim$16K-character Arabic document vs.\ 12,487 (Falcon3) and 16,350 (Mamba), and shorter sequences plus smaller per-sequence state let more documents run concurrently. Each document generates a fixed 128 tokens, which is about $3\times$ more Arabic text for H1 than for Falcon3-7B (6,111 vs.\ 1,984 characters on the $\sim$16K group), so the per-document comparison does not penalize H1 for output length.
+\subsection{Same content in Arabic and English}
+\label{sec:phase2_arabic}
+On long Arabic documents, H1 spends $3.0\times$ less energy per document than Falcon3-7B and serves $3\times$ as many per hour; on the same content in English the three models are within $1.2\times$ (Figure~\ref{fig:phase2_e3}).
+
+J/token cannot answer this question, because the tokenizers differ: H1 needs $2.7\times$ fewer tokens than Falcon3-7B for the same Arabic text on FLORES+, and $2.9\times$ fewer on our 24-passage corpus. We therefore built content-matched documents from FLORES+ parallel sentences, 20 of about 4K Arabic characters and 12 of about 16K, with English versions built from the same sentences. Each model summarized every document in its own language, with all documents submitted at once.
+
+On the 16K-character Arabic documents, H1 uses 166\,J per document against 502 for Falcon3-7B and 586 for Mamba, and serves 1,561 documents per hour against 514 and 440. Two effects compound. H1's tokenizer turns each document into 4,636 tokens, against 12,487 for Falcon3-7B and 16,350 for Mamba, and shorter sequences with smaller state let more documents run at once. Each document generates a fixed 128 tokens, which is about $3\times$ more Arabic text for H1 than for Falcon3-7B (6,111 vs.\ 1,984 characters), so the comparison does not favour H1 through shorter output.
 
 \begin{figure}[tbp]
 \centering
 \includeresultfigure[width=0.98\textwidth]{phase2_e3_arabic_english.pdf}
-\caption{Identical FLORES+ content in English and Arabic, all documents submitted at once ($n=3$). (a) Energy per document, (b) documents per hour, (c) prompt tokens per document.}
+\caption{Identical FLORES+ content in English and Arabic, all documents submitted at once ($n=3$). On long Arabic documents H1 needs about a third of the energy and tokens of Falcon3-7B. (a) Energy per document, (b) documents per hour, (c) prompt tokens per document (labelled for Arabic only).}
 \label{fig:phase2_e3}
 \end{figure}
 
-\paragraph{FP8 with the Mamba branch protected.}
-\texttt{vLLM}'s online \texttt{fp8\_per\_tensor} (W8A8) halves the weights of Falcon3-7B (13.93$\to$7.75\,GiB) and H1 (14.23$\to$8.06\,GiB), more than doubling 8K capacity to 12.0 and 23.0 (Table~\ref{tab:phase2}, Figure~\ref{fig:phase2_e4}a--e). Because Falcon3-7B gains more from the freed KV memory, FP8 erases H1's end-to-end lead at 8K (1.51 vs.\ 1.52--1.57\,J/tok), although at capacity H1 keeps $1.3$--$1.6\times$ lower decode energy ($B=23$ or 20 vs.\ 12) and $\sim1.8\times$ the capacity. Excluding H1's Mamba-2 mixer projections from FP8 (\texttt{ignore=["*.mixer.*"]}) costs 1.08\,GiB and lowers perplexity drift from $+2.05\%$ to $+1.31\%$, about a third. On per-passage means the drift is $2.54\%$ vs.\ $1.53\%$ (paired difference $1.00 \pm 0.54$ points, 14 of 24 passages better), which is suggestive rather than significant. The protected variant is 11\% slower at $B=1$ (23.1 vs.\ 26.1\,tok/s); at capacity the two are within container-to-container noise. This is the fused-kernel counterpart of the NF4 result in Section~\ref{sec:quant}. \texttt{vLLM}'s online FP8 quantizes no layers of Falcon3-Mamba-7B. Perplexity was computed with \texttt{vLLM} prompt log-probabilities on the 24-passage corpus; the BF16 engines reproduce the Hugging Face values within 0.5\%.
+\subsection{FP8, with and without the Mamba branch}
+\label{sec:phase2_fp8}
+Online FP8 in vLLM halves the weights of Falcon3-7B and H1 and more than doubles their 8K capacity, to 12 and 23 sequences (Table~\ref{tab:phase2}, Figure~\ref{fig:phase2_e4}a--e).\footnote{vLLM's \texttt{fp8\_per\_tensor} (W8A8). It quantizes no layers of Falcon3-Mamba-7B, so that model is not compared. Perplexity uses vLLM prompt log-probabilities on the 24-passage corpus; the BF16 engines reproduce the Hugging Face values within 0.5\%.} Falcon3-7B gains more from the freed memory, so FP8 erases H1's end-to-end lead at 8K (1.51 vs.\ 1.52--1.57\,J/token). At capacity ($B=23$ or 20 vs.\ 12), H1 still has $1.3$--$1.6\times$ lower decode energy and about $1.8\times$ the capacity.
 
-\paragraph{Direct measurement of eager launch overhead.}
-A \texttt{torch.profiler} trace on the exact Phase~1 Hugging Face stack (2K, $B=1$) shows that per decoded token the GPU executes 59--64\,ms of kernels for all three models (Figure~\ref{fig:phase2_e4}f), close to their \texttt{vLLM} CUDA-graph step time (58--61\,ms). For Falcon3-7B that is 95\% of the step; for Mamba and H1 the step takes 142--143\,ms, leaving the GPU idle 55--59\% of the time while the host issues $\sim$2,800--3,100 kernels per token (median 1.6--1.7\,$\mu$s each). This directly supports the launch-overhead explanation (Section~\ref{sec:discussion_launch}). The idle share depends on the host CPU: on the profiling host eager SSM decode ran at 7.0\,tok/s, against 9.0--9.5 in Phase~1. With Phase~1's step time ($\sim$106\,ms) and the same 59--64\,ms of kernels, the GPU would be idle about 40--45\% of each step. For Falcon3-7B the host needs about as long to issue its $\sim$1,200 launches per token as the GPU needs to run them, so it too sits near the launch-bound edge in eager mode.
+Keeping H1's Mamba-2 mixer in BF16\footnote{\texttt{ignore=["*.mixer.*"]}.} lowers its perplexity drift by about a third, from $+2.05\%$ to $+1.31\%$, for 1.08\,GiB more memory. The evidence is suggestive rather than significant: on per-passage means the drift is 2.54\% vs.\ 1.53\%, a paired difference of $1.00 \pm 0.54$ points, and 14 of 24 passages improve. The protected variant is 11\% slower at $B=1$ (23.1 vs.\ 26.1\,tok/s); at capacity the difference is within container noise. This is the fused-kernel counterpart of the NF4 result in Section~\ref{sec:quant}.
+
+\subsection{Why eager SSM decode is slow}
+\label{sec:phase2_profiler}
+A kernel trace confirms that the eager-mode slowdown of the SSM models in Phase~1 is host launch overhead. On the Phase~1 Hugging Face stack (2K, $B=1$), the GPU spends 59--64\,ms on kernels per decoded token for all three models, close to their CUDA-graph step time in vLLM (Figure~\ref{fig:phase2_e4}f). For Falcon3-7B that is 95\% of the eager step. Mamba and H1 take 142--143\,ms per step, so the GPU is idle 55--59\% of the time while the host issues about 3,000 small kernels per token. This supports the explanation in Section~\ref{sec:discussion_launch}.\footnote{The idle share depends on the host CPU. On the profiling host eager SSM decode ran at 7.0\,tok/s, against 9.0--9.5 in Phase~1; at Phase~1's step time of about 106\,ms the same kernels would leave the GPU idle about 40--45\% of the time. Falcon3-7B's host needs about as long to issue its $\sim$1,200 launches per token as the GPU needs to run them, so it too is near the launch-bound edge.}
 
 \begin{figure}[tbp]
 \centering
-\includeresultfigure[width=\textwidth]{phase2_e4_fp8_profiler.pdf}
-\caption{(a--e) Online FP8 at 8K in \texttt{vLLM}: weights, capacity, decode and end-to-end energy at capacity, perplexity drift. (f) Hugging Face eager decode at 2K, $B=1$: GPU kernel time vs.\ idle time per token.}
+\includeresultfigure[width=0.92\textwidth]{phase2_e4_fp8_profiler.pdf}
+\caption{(a--e) Online FP8 at 8K in vLLM: weights, capacity, decode and end-to-end energy at capacity, and perplexity drift. Decode and end-to-end bars are at each configuration's capacity ($B=5$, 12, 10, 23, 20 and 64, left to right). (f) Hugging Face eager decode at 2K, $B=1$: GPU kernel time vs.\ idle time per token.}
 \label{fig:phase2_e4}
 \end{figure}
 
-\paragraph{Robustness, latency, and official 4-bit checkpoints.}
-The capacity ratio does not depend on the memory budget: at \texttt{gpu\_memory\_utilization} 0.90 / 0.92 / 0.94, H1/Falcon3 is $1.87/1.86/1.87\times$ at 8K and $2.35/2.35/2.32\times$ at 16K, while absolute capacities move by $\sim$10--20\%. Within capacity, the steady-state decode step (after all prompts are prefilled) stays at 58--90\,ms for Falcon3-7B and H1 at every context (Figure~\ref{fig:tpot}), so on one L4 memory capacity binds before a 100\,ms per-token target does; Falcon3-Mamba-7B's step reaches 162--170\,ms at $B=256$. Inter-token stalls while other requests prefill are not captured: in this all-at-once workload, a request that has started decoding can wait about one prompt's prefill per later request for its next token (0.5--5.6\,s per prompt at $B=1$ in our runs, 2K--16K), which is the problem chunked-prefill schedulers address~\cite{agrawal_sarathi_2024}. TII's official 4-bit Falcon3-7B checkpoints (GPTQ-Int4 and AWQ, group size 128) fit 15.7 sequences at 8K and reach 0.35--0.37\,J/tok decode at $B=15$, in the range of H1 FP8 (0.31--0.37), but at $+5.3$--$5.6\%$ perplexity versus $+1.3$--$2.1\%$, and end-to-end they are worse than Falcon3 FP8 (1.94 vs.\ 1.51\,J/tok). TII's Falcon-H1-7B GPTQ checkpoints (Int4 and Int8) could not be served: they use act-order (\texttt{desc\_act=True}), which \texttt{vLLM} 0.32 rejects, and the Int4 configuration declares an 8,192-token maximum position (262,144 for the base model). We did not work around this; a self-quantized 4-bit H1 with the Mamba branch protected is left to future work.
+\subsection{Latency and robustness}
+\label{sec:phase2_latency}
+Within capacity, memory runs out before latency does. The steady-state decode step, after all prompts are prefilled, stays at 58--90\,ms for Falcon3-7B and H1 at every context (Figure~\ref{fig:tpot}), below a typical 100\,ms per-token target. Falcon3-Mamba-7B's step reaches 162--170\,ms at $B=256$.
+
+The figure does not capture stalls. In this all-at-once workload, a request that has started decoding waits for each later prompt's prefill, 0.5--5.6\,s per prompt at 2K--16K, which is the problem chunked-prefill schedulers address~\cite{agrawal_sarathi_2024}.
+
+The capacity ratio does not depend on the memory budget: across \texttt{gpu\_memory\_utilization} 0.90--0.94, H1 holds $1.86$--$1.87\times$ more sequences than Falcon3-7B at 8K and $2.32$--$2.35\times$ more at 16K, while absolute capacities move by 10--20\%.
 
 \begin{figure}[tbp]
 \centering
 \includeresultfigure[width=0.92\textwidth]{phase2_throughput_vs_tpot.pdf}
-\caption{Aggregate decode throughput vs.\ steady-state time per output token (after all prompts are prefilled) for every within-capacity batch size, by length differencing. Stalls while other requests prefill are not included. Falcon3-Mamba-7B $B=128$ and 256 use 320/448 output tokens.}
+\caption{Decode throughput vs.\ steady-state time per output token for every within-capacity batch size. Up and to the left is better. Stalls while other requests prefill are not included; Mamba $B=128$ and 256 use 320/448 output tokens.}
 \label{fig:tpot}
 \end{figure}
 
-\paragraph{Quality of the generated summaries.}
-Energy per document is only meaningful if the output is usable. Each model summarized all 64 content-matched documents with its chat template (greedy, up to 384 tokens, summary requested in the document's language), and \texttt{Qwen2.5-72B-Instruct-AWQ} scored each summary against its document from 1 to 5 (Table~\ref{tab:phase2b_quality}). Every model scores lower in Arabic than on the same English content, most visibly in coverage, but the output cap confounds this comparison. The cap is in tokens, so it allows about 490 Arabic characters for Falcon3-7B and 380 for Mamba against about 1,800 English characters; the judge was not told about the cap; and H1 reached it in 97\% of its Arabic summaries against 53\% in English (Mamba 97\% vs.\ 75\%, Falcon3-7B 28\% vs.\ 19\%). H1 has the highest Arabic coverage (2.75 vs.\ 1.34 for Falcon3-7B), but its faithfulness lead (3.56 vs.\ 3.03) is within about 1.6 combined standard errors, Falcon3-7B scores higher on Arabic fluency and language consistency, and 11 of H1's 32 Arabic summaries switch into English part-way. Falcon3-7B's Arabic summaries mostly restate the opening paragraph and usually stop before the cap. Falcon3-Mamba-7B scores below 1.7/5 on faithfulness in both languages, so its low per-token energy does not translate into useful output on this task. These are single-judge scores without human validation, and FLORES+ documents are concatenations of unrelated sentences.
+\subsection{TII's official 4-bit checkpoints}
+\label{sec:phase2_int4}
+TII's 4-bit Falcon3-7B checkpoints (GPTQ-Int4 and AWQ, group size 128) fit 15.7 sequences at 8K and reach 0.35--0.37\,J/token decode at $B=15$, close to H1 in FP8 (0.31--0.37). They pay for it in quality, with $+5.3$--$5.6\%$ perplexity against $+1.3$--$2.1\%$ for H1 FP8, and end-to-end they are worse than Falcon3-7B in FP8 (1.94 vs.\ 1.51\,J/token). TII's Falcon-H1-7B GPTQ checkpoints could not be served on vLLM 0.32.\footnote{They use act-order (\texttt{desc\_act=True}), which vLLM 0.32 rejects, and the Int4 configuration declares an 8,192-token maximum position (262,144 for the base model). We did not work around this; a self-quantized 4-bit H1 with the Mamba branch protected is left to future work.}
+
+\subsection{Quality of the generated summaries}
+\label{sec:phase2_quality}
+Energy per document only matters if the output is usable, and here the pure SSM model's is not: Falcon3-Mamba-7B scores below 1.7 out of 5 on faithfulness in both languages (Table~\ref{tab:phase2b_quality}). Each model summarized all 64 content-matched documents (greedy, up to 384 tokens, in the document's language), and \texttt{Qwen2.5-72B-Instruct-AWQ} scored each summary from 1 to 5.
 
 \begin{table}[tbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{6pt}
-\caption{Summary quality on the content-matched FLORES+ documents (LLM judge \texttt{Qwen2.5-72B-Instruct-AWQ}, 1--5, mean over 32 documents per cell; SE $\le 0.29$). Drift: Arabic summaries whose Arabic-script share is below 0.8.}
+\caption{Summary quality on the content-matched FLORES+ documents: LLM-judge scores from 1 to 5, mean over 32 documents per cell (SE $\le 0.29$). Drift counts Arabic summaries whose Arabic-script share is below 0.8.}
 \label{tab:phase2b_quality}
 \begin{tabular}{lrrrrrrr}
 \toprule
@@ -405,36 +453,46 @@ Energy per document is only meaningful if the output is usable. Each model summa
 \cmidrule(lr){2-4}\cmidrule(lr){5-8}
 \textbf{Model} & \textbf{Faith.} & \textbf{Cover.} & \textbf{Fluency} & \textbf{Faith.} & \textbf{Cover.} & \textbf{Fluency} & \textbf{Drift} \\
 \midrule
-Falcon3-7B & 4.00 & 3.12 & 5.00 & 3.03 & 1.34 & 4.06 & 0/32 \\
-Falcon-H1-7B & 4.38 & 3.50 & 4.97 & 3.56 & 2.75 & 3.69 & 11/32 \\
-Falcon3-Mamba-7B & 1.62 & 1.53 & 3.06 & 1.19 & 1.09 & 2.28 & 0/32 \\
+Falcon3-7B & 4.00 & 3.12 & \textbf{5.00} & 3.03 & 1.34 & \textbf{4.06} & \textbf{0/32} \\
+Falcon-H1-7B & \textbf{4.38} & \textbf{3.50} & 4.97 & \textbf{3.56} & \textbf{2.75} & 3.69 & 11/32 \\
+Falcon3-Mamba-7B & 1.62 & 1.53 & 3.06 & 1.19 & 1.09 & 2.28 & \textbf{0/32} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Every model scores lower in Arabic than on the same English content, most visibly in coverage, but the output cap confounds this. The cap is in tokens, so it leaves room for about 490 Arabic characters for Falcon3-7B and 380 for Mamba, against about 1,800 English characters. The judge was not told about the cap, and H1 hit it in 97\% of its Arabic summaries against 53\% in English (Mamba 97\% vs.\ 75\%, Falcon3-7B 28\% vs.\ 19\%).
+
+Among the attention models, H1 has clearly higher Arabic coverage (2.75 vs.\ 1.34), but its faithfulness lead (3.56 vs.\ 3.03) is within about 1.6 combined standard errors. Falcon3-7B scores higher on Arabic fluency and language consistency, and 11 of H1's 32 Arabic summaries switch to English part-way. Falcon3-7B's Arabic summaries mostly restate the opening paragraph and usually stop before the cap. These are single-judge scores without human validation, on documents built from unrelated sentences.
 
 \section{Discussion and Systems Insights}
 
 \subsection{Host Kernel-Launch Overhead vs.\ DRAM Bandwidth Bounds}
 \label{sec:discussion_launch}
-Why do SSM and hybrid models run at half the speed of a 7B Transformer in eager PyTorch despite having active fused CUDA kernels (\texttt{causal\_conv1d} and \texttt{mamba\_ssm})? A 28-layer Transformer executes relatively few, coarse-grained GEMM and FlashAttention kernels per layer, keeping the GPU memory bus busy (75--82\% MBU up to 8K) even under Python dispatch, although the trace shows its host time per step already roughly equals its GPU time. Conversely, \texttt{Falcon3-Mamba-7B} (64 layers) and \texttt{Falcon-H1-7B} (44 parallel hybrid layers) launch a sequence of finer-grained micro-kernels per layer (input projections, short depthwise 1D convolutions, selective scan/SSD state updates, gating, and output projections). At batch size 1, where each kernel takes microseconds, sequential CPU-to-GPU driver launch latency leaves gaps between kernel executions, starving the GDDR6 bus ($\approx 46\%$ MBU). Capturing the entire decode step into a CUDA graph in \texttt{vLLM} eliminates host launch dispatch from the critical path and restores $\approx 84.5\%$ MBU, pointing to host-side launch overhead as the primary bottleneck in eager execution. A kernel-level trace (Section~\ref{sec:phase2}) supports this directly: in eager mode the GPU is idle for 55--59\% of each SSM decode step on the profiling host, and an estimated 40--45\% at Phase~1's step time.
+Why do SSM and hybrid models run at half the speed of a 7B Transformer in eager PyTorch despite having active fused CUDA kernels (\texttt{causal\_conv1d} and \texttt{mamba\_ssm})? A 28-layer Transformer executes relatively few, coarse-grained GEMM and FlashAttention kernels per layer, keeping the GPU memory bus busy (75--82\% MBU up to 8K) even under Python dispatch, although the trace shows its host time per step already roughly equals its GPU time. Conversely, Falcon3-Mamba-7B (64 layers) and Falcon-H1-7B (44 parallel hybrid layers) launch a sequence of finer-grained micro-kernels per layer (input projections, short depthwise 1D convolutions, selective scan/SSD state updates, gating, and output projections). At batch size 1, where each kernel takes microseconds, sequential CPU-to-GPU driver launch latency leaves gaps between kernel executions, starving the GDDR6 bus ($\approx 46\%$ MBU). Capturing the entire decode step into a CUDA graph in vLLM eliminates host launch dispatch from the critical path and restores $\approx 84.5\%$ MBU, pointing to host-side launch overhead as the primary bottleneck in eager execution. A kernel-level trace (Section~\ref{sec:phase2}) supports this directly: in eager mode the GPU is idle for 55--59\% of each SSM decode step on the profiling host, and an estimated 40--45\% at Phase~1's step time.
 
-By contrast, the 27.6\% eager decode slowdown of \texttt{Falcon3-7B} between 512 and 16K context reflects a genuine memory-bandwidth constraint. The decode step duration scales as:
+By contrast, the 27.6\% eager decode slowdown of Falcon3-7B between 512 and 16K context reflects a genuine memory-bandwidth constraint. The decode step duration scales as:
 \begin{equation}
 T_{\mathrm{step}}(N) \approx \frac{\mathrm{Bytes}_{\mathrm{weights}} + \mathrm{Bytes}_{\mathrm{KV}}(N)}{\mathrm{BW}_{\mathrm{achieved}}(N)}
 \end{equation}
 While streaming an additional $1{,}792$\,MiB of KV cache on top of $14{,}220$\,MiB of static weights increases minimum per-token DRAM byte transfers by 12.6\%, the larger 27.6\% throughput decline (and 38.3\% rise in total energy per token) reflects both the added KV traffic and reduced effective memory-bandwidth utilization (analytical MBU falls from 82.0\% at 512 tokens to 66.6\% at 16K), as attention reduction overhead and less efficient memory access patterns over longer sequences degrade achieved bus efficiency.
 
 \subsection{Practical Deployment Guidelines on \texorpdfstring{24\,GB}{24 GB} GPUs}
-For practitioners deploying \texttt{Falcon-H1-7B} or \texttt{Falcon3-Mamba-7B}, our experiments suggest four guidelines:
+For practitioners deploying Falcon-H1-7B or Falcon3-Mamba-7B, our experiments suggest four guidelines:
 \begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt]
     \item \textbf{Always enable CUDA graphs for SSM and hybrid serving:} in eager PyTorch these models decode almost $2\times$ slower and use $1.6$--$1.7\times$ more energy per token.
-    \item \textbf{Size \texttt{max\_num\_seqs} to the Mamba cache on hybrids:} on \texttt{vLLM} 0.32, a hybrid model needs \texttt{max\_num\_seqs} no larger than the number of Mamba cache blocks, or the engine refuses to start (58 blocks for H1 at 16K with \texttt{gpu\_memory\_utilization} 0.92). Pure Falcon3-Mamba-7B ran with \texttt{max\_num\_seqs} 256 at 2K and 8K. In our initial CUDA 12.4 setup, the default of 256 pre-allocated about 16.8\,GiB of Mamba state for H1 and ran out of memory; \texttt{-{}-max-num-seqs 8} or 16 avoided it, and \texttt{VLLM\_USE\_FLASHINFER\_SAMPLER=0} avoided a FlashInfer JIT flag mismatch.
+    \item \textbf{Size \texttt{max\_num\_seqs} to the Mamba cache on hybrids:} on vLLM 0.32, a hybrid model needs \texttt{max\_num\_seqs} no larger than the number of Mamba cache blocks, or the engine refuses to start (58 blocks for H1 at 16K with \texttt{gpu\_memory\_utilization} 0.92). Pure Falcon3-Mamba-7B ran with 256 at 2K and 8K.\footnote{In our earlier CUDA 12.4 setup, the default of 256 pre-allocated about 16.8\,GiB of Mamba state for H1 and ran out of memory; \texttt{-{}-max-num-seqs 8} or 16 avoided it, and \texttt{VLLM\_USE\_FLASHINFER\_SAMPLER=0} avoided a FlashInfer JIT flag mismatch.}
     \item \textbf{Compare at equal batch size as well as at capacity:} the hybrid's batched energy advantage at 8K and 16K is almost entirely a capacity effect, so a deployment that cannot fill the extra capacity will not see it.
-    \item \textbf{Pair branch-aware quantization with fused kernels:} keeping Mamba weights in higher precision lowers average quantization error on \texttt{Falcon-H1-7B} under both NF4 and FP8, although neither difference is statistically established. Under eager \texttt{bitsandbytes} it slows decode; under \texttt{vLLM}'s fused FP8 kernels it costs 1.08\,GiB and 11\% single-stream speed.
+    \item \textbf{Pair branch-aware quantization with fused kernels:} keeping Mamba weights in higher precision lowers average quantization error on Falcon-H1-7B under both NF4 and FP8, although neither difference is statistically established. Under eager bitsandbytes it slows decode; under vLLM's fused FP8 kernels it costs 1.08\,GiB and 11\% single-stream speed.
 \end{enumerate}
 
 \section{Scope, Limitations, and Reproducibility}
-To maintain strict scientific transparency, we note several scope boundaries of this study. First, Phase~1 measurements were collected at batch size 1 on NVIDIA L4 (GDDR6) GPUs; the batched results of Section~\ref{sec:phase2} use one workload shape (synthetic token-ID prompts, all requests submitted at once with equal lengths, one prompt prefilled per step), measure steady-state decode but not latency under realistic arrivals, and depend on \texttt{vLLM}'s memory configuration (\texttt{max\_num\_batched\_tokens}, Mamba page padding; the capacity ratio is stable across \texttt{gpu\_memory\_utilization} 0.90--0.94). Their standard deviations are within one container, and differences below about 9\% at large batch are within container-to-container variation. FLORES+ is Modern Standard Arabic; summary quality was scored by a single LLM judge without human validation and under a token cap that allows far fewer Arabic than English characters. Second, our MBU figures are analytical estimates computed from weight and persistent state byte transfers rather than hardware DRAM performance counters. Third, while our 200-unique-item zero-shot benchmark uses 200 distinct questions across four domains without template repetition, a 200-item test has a binomial standard error of $1.7\%\text{--}3.5\%$ and complements rather than replaces multi-thousand-item suites; continuous token-level KL divergence across the 24-passage bilingual corpus serves as our primary sensitivity metric. Fourth, container pre-load idle power varied across serverless instances ($13.5\text{--}35.4\,\text{W}$), which is why total Joules/token is used for all cross-model comparisons. Fifth, the Hugging Face eager experiments (\texttt{torch==2.5.1+cu124}, \texttt{transformers==4.57.6}) and the \texttt{vLLM} experiments (\texttt{vllm==0.32.0}, \texttt{torch==2.13.0+cu130}, \texttt{transformers==5.19.0}) used different PyTorch, CUDA, and Transformers versions (as detailed in Table~\ref{tab:repro}), so the engine comparison co-varies the underlying software runtime alongside CUDA graph capture. Finally, the launch-overhead attribution rests on a \texttt{torch.profiler} trace of the Phase~1 stack (Section~\ref{sec:phase2}) taken in a different container whose host was slower for eager SSM decode, so the exact idle share is host-dependent; we did not test \texttt{torch.compile(mode="reduce-overhead")}.
+\paragraph{Workload.} Phase~1 is single-stream ($B=1$). The batched results use one workload shape: synthetic prompts, all requests submitted at once with equal lengths, and one prompt prefilled per scheduler step. They measure steady-state decode, not latency under realistic arrivals, and they depend on vLLM's memory configuration, although the capacity ratio is stable across memory budgets of 0.90--0.94. Standard deviations are within one container; differences below about 9\% at large batch are within container-to-container variation.
+
+\paragraph{Arabic and quality.} FLORES+ is Modern Standard Arabic news text; dialects are not tested. Summary quality comes from a single LLM judge without human validation, under a token cap that leaves far fewer Arabic than English characters.
+
+\paragraph{Metrics.} MBU is an analytical estimate from weight and state bytes, not a hardware counter. The 200-item benchmark has a binomial standard error of 1.7--3.5\% and complements rather than replaces large suites; KL divergence on the 24-passage corpus is our primary sensitivity metric. Idle power varied between containers (13.5--35.4\,W), which is why all cross-model comparisons use total energy per token.
+
+\paragraph{Software.} The Hugging Face eager runs and the vLLM runs used different PyTorch, CUDA and Transformers versions (Table~\ref{tab:repro}), so the engine comparison also changes the software stack. The launch-overhead attribution rests on a profiler trace taken on a host that was slower for eager SSM decode than Phase~1's, so the exact idle share is host-dependent, and we did not test \texttt{torch.compile}.
 
 \paragraph{Data and licenses.} The content-matched documents are built from FLORES+~\cite{flores_plus} (CC BY-SA 4.0), derived from FLORES-200~\cite{nllb_2022}. We use the text to build prompts but do not redistribute it or the generated summaries; the public dataset contains only numeric results. The Falcon models are used under TII's Falcon licenses and the judge model under the Qwen license.
 
@@ -457,7 +515,7 @@ Table~\ref{tab:repro} summarizes the complete reproducibility manifest, includin
 Hardware \& Driver & NVIDIA L4 (24\,GB GDDR6, 300\,GB/s, 72\,W TDP) $\cdot$ Driver \texttt{610.57.04} (Phase~1), \texttt{620.70.06} with CUDA 13.0 (Phase~2) \\
 HF Eager \& Quantization Stack & CUDA \texttt{12.4}, \texttt{torch==2.5.1+cu124}, \texttt{transformers==4.57.6}, \texttt{bitsandbytes==0.50.2} \\
 Fused SSM \& Attention Kernels & \texttt{mamba\_ssm==2.3.1}, \texttt{causal\_conv1d==1.7.0}, \texttt{flash\_attn==2.8.3.post2} \\
-\texttt{vLLM} Serving Stack & \texttt{vllm==0.32.0} (vLLM v1), \texttt{torch==2.13.0+cu130}, \texttt{transformers==5.19.0} \\
+vLLM Serving Stack & \texttt{vllm==0.32.0} (vLLM v1), \texttt{torch==2.13.0+cu130}, \texttt{transformers==5.19.0} \\
 \midrule
 Source Code \& Profiler & \href{https://github.com/HarithSami/falcon-hybrid-crossover-benchmark}{\texttt{github.com/HarithSami/falcon-hybrid-crossover-benchmark}} \\
 Telemetry \& 50\,Hz Traces & \href{https://huggingface.co/datasets/HarithSami/falcon-7b-hybrid-crossover-telemetry}{\texttt{huggingface.co/datasets/HarithSami/falcon-7b-hybrid-crossover-telemetry}} \\
@@ -466,10 +524,16 @@ Telemetry \& 50\,Hz Traces & \href{https://huggingface.co/datasets/HarithSami/fa
 \end{table}
 
 \section{Conclusion}
-On one 24\,GB L4, TII's hybrid pays off in two places and not in a third. It does not make a single decode step cheaper: at $B=1$ under CUDA graphs the three models are within about 7\% of each other, and in eager PyTorch both SSM models are about $2\times$ slower because the host cannot launch their many small kernels fast enough (CUDA graphs recover $1.8$--$1.9\times$ and cut energy per token by 39--42\%). It does pay off in memory: H1's smaller per-sequence state holds $1.86\times$ more 8K and $2.35\times$ more 16K sequences than Falcon3-7B, and filling that capacity lowers decode energy per token $1.8\times$, although at equal batch size the two are within 0--7\% and end-to-end with long inputs the gap is $1.16$--$1.19\times$. It pays off most on Arabic, where its tokenizer needs $2.7\times$ fewer tokens and the same document costs $3\times$ less energy. On precision, keeping the Mamba branch in higher precision lowers average quantization error under both NF4 and FP8 (suggestive, not statistically established), at a cost in memory and single-stream speed. Energy per token is not the whole story: the pure-SSM model with the lowest decode energy scored below 1.7/5 on faithfulness when summarizing long documents, and every model scored lower on Arabic than on the same English content, although part of that gap comes from a token cap that leaves far fewer Arabic characters. For H1 specifically, two practical gaps remain: its official GPTQ checkpoints cannot be served on current \texttt{vLLM}, and its Arabic summaries often drift into English.
+On one 24\,GB L4, TII's hybrid pays off in two places and not in a third.
+
+It does not make a single decode step cheaper. At $B=1$ under CUDA graphs the three models are within about 7\% of each other. In eager PyTorch both SSM models are about $2\times$ slower because the host cannot launch their many small kernels fast enough; CUDA graphs recover $1.8$--$1.9\times$ and cut energy per token by 39--42\%.
+
+It does pay off in memory and on Arabic. H1's smaller per-sequence state holds $1.86\times$ more 8K and $2.35\times$ more 16K sequences than Falcon3-7B, and filling that capacity lowers decode energy per token $1.8\times$; at equal batch size the two are within 0--7\%. On Arabic, H1's tokenizer needs $2.7\times$ fewer tokens and the same document costs $3\times$ less energy. Keeping the Mamba branch in higher precision lowers average quantization error under NF4 and FP8 (suggestive), at a cost in memory and single-stream speed.
+
+Energy per token is not the whole story. The pure-SSM model with the lowest decode energy scored below 1.7/5 on faithfulness, and every model scored lower on Arabic than on the same English content, partly because of the token cap. For H1, two practical gaps remain: its official GPTQ checkpoints cannot be served on current vLLM, and its Arabic summaries often drift into English.
 
 \subsection*{Acknowledgments and Disclosure}
-This work is an independent empirical study not affiliated with, sponsored by, or endorsed by the Technology Innovation Institute (TII). We thank TII and the Falcon-LLM team for releasing the open-weight \texttt{Falcon3}, \texttt{Falcon3-Mamba}, and \texttt{Falcon-H1} models to the research community. Serverless NVIDIA L4 GPU compute was provisioned via Modal (\url{https://modal.com}).
+This work is an independent empirical study not affiliated with, sponsored by, or endorsed by the Technology Innovation Institute (TII). We thank TII and the Falcon-LLM team for releasing the open-weight Falcon3, \texttt{Falcon3-Mamba}, and Falcon-H1 models to the research community. Serverless NVIDIA L4 GPU compute was provisioned via Modal (\url{https://modal.com}).
 
 \begin{thebibliography}{99}
 \footnotesize
