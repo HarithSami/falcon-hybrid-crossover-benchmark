@@ -1,8 +1,8 @@
 """
 vLLM & Hugging Face Energy, Roofline MFU, and Hybrid MBU Telemetry Profiler
 ===========================================================================
-Open-source hardware telemetry instrumentation informed by IEEE P1959/P1960
-working-group energy-efficiency methodologies. Designed for evaluating Pure
+Open-source hardware telemetry instrumentation (NVML energy counter, 50 Hz
+power sampling, analytical roofline). Designed for evaluating Pure
 Transformers, Pure State-Space Models (Mamba / Mamba-2), and Parallel Hybrid
 architectures (such as TII's Falcon-H1 series) under vLLM (CUDA Graphs /
 PagedAttention) and Hugging Face Transformers.

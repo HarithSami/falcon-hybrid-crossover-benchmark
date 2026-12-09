@@ -115,6 +115,13 @@ We ask four questions, each on the same 24\,GB GPU:
 \end{enumerate}
 
 We benchmark the three open-weight 7B models released by TII: \texttt{Falcon3-7B-Instruct}, a 28-layer GQA Transformer; \texttt{Falcon3-Mamba-7B-Instruct}, a 64-layer pure Mamba-1 model; and \texttt{Falcon-H1-}\allowbreak\texttt{7B-Instruct}, a 44-layer hybrid that runs Mamba-2 and attention heads in parallel. All runs use NVIDIA L4 GPUs and read energy from the NVML hardware counter (Section~\ref{sec:hw}). Our contributions are:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt]
+    \item an open benchmark of the triad from 512 to 16K tokens under eager and CUDA-graph execution, with code, per-trial results and 50\,Hz power traces;
+    \item a kernel-level trace showing that eager SSM decode is bound by host kernel launches, not memory bandwidth;
+    \item batched capacity and decode energy reported both at each model's best batch and at equal batch size, with a decode-length differencing method and its validity limit;
+    \item a content-matched Arabic/English comparison of energy per document and LLM-judged summary quality on FLORES+;
+    \item branch-aware precision results for NF4 and online FP8 on the hybrid, and a test of TII's official 4-bit checkpoints in vLLM.
+\end{itemize}
 
 \section{Related Work}
 \paragraph{State-space models and hybrids.}
