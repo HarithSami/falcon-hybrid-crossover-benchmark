@@ -14,6 +14,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -62,6 +63,19 @@ def load():
     return cap, e2
 
 
+def apply_style():
+    """Same look as the Phase 1 figures (src/plot_results.py): default sans font, bold panel titles."""
+    plt.rcParams.update({
+        "font.size": 10.5, "axes.titlesize": 11.5, "axes.titleweight": "bold", "axes.labelsize": 10.5,
+        "xtick.labelsize": 9.5, "ytick.labelsize": 9.5, "legend.fontsize": 9.2, "figure.titlesize": 12.0,
+        "axes.grid": True, "grid.alpha": 0.3, "pdf.fonttype": 42, "ps.fonttype": 42,
+    })
+
+
+def kfmt(y):
+    return f"{y / 1000:.1f}k" if y >= 1000 else f"{y:,.0f}"
+
+
 def series(e2, mid, ctx):
     rows = sorted((r for r in e2 if r["model_id"] == mid and r["context_length"] == ctx),
                   key=lambda r: r["batch_size"])
@@ -70,13 +84,8 @@ def series(e2, mid, ctx):
 
 def main():
     cap, e2 = load()
-    plt.rcParams.update({
-        "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"],
-        "font.size": 10.5, "axes.titlesize": 11, "axes.labelsize": 10.5,
-        "legend.fontsize": 8.8, "axes.grid": True, "grid.alpha": 0.3,
-        "pdf.fonttype": 42, "ps.fonttype": 42,
-    })
-    fig, axes = plt.subplots(2, 2, figsize=(11, 8.2))
+    apply_style()
+    fig, axes = plt.subplots(2, 2, figsize=(9.8, 7.6))
     ax_tps, ax_j, ax_cap, ax_best = axes.ravel()
 
     # (a) aggregate throughput and (b) J/token vs batch size
@@ -102,7 +111,7 @@ def main():
         ax.set_xscale("log", base=2)
         ax.set_xticks([1, 2, 4, 8, 16, 32, 64, 128, 256])
         ax.set_xticklabels(["1", "2", "4", "8", "16", "32", "64", "128", "256"])
-        ax.set_xlabel("Requests submitted (B); hollow = capacity + 1, so one request queues")
+        ax.set_xlabel("Batch size B (hollow: one over capacity)")
     ax_tps.set_yscale("log")
     ax_tps.set_ylabel("Aggregate decode throughput (tok/s)\n(prefill excluded)")
     ax_tps.set_title("(a) Throughput vs. batch size")
@@ -180,7 +189,8 @@ def plot_e3():
         return
     rows = json.loads(path.read_text(encoding="utf-8"))["records"]
     groups = [("ar4k", "20 docs x ~4K Arabic chars"), ("ar16k", "12 docs x ~16K Arabic chars")]
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4.3))
+    apply_style()
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 4.0))
     width = 0.26
     metrics = [
         ("e2e_j_per_doc", "Energy per document (J)\n(prefill + 128-token summary)", "(a) Energy per document"),
@@ -198,7 +208,8 @@ def plot_e3():
                 y = r[key] / r["n_docs"] if key == "prompt_tokens_total" else r[key]
                 xs.append(j + (i - 1) * width)
                 ys.append(y)
-                ax.text(xs[-1], y * 1.03, f"{y:,.0f}", ha="center", va="bottom", fontsize=8, rotation=90)
+                if not (key == "prompt_tokens_total" and lang == "en"):
+                    ax.text(xs[-1], y * 1.02, kfmt(y), ha="center", va="bottom", fontsize=7.5)
             ax.bar(xs, ys, width=width, color=color, alpha=0.85, label=label)
         ax.set_xticks(range(len(cats)))
         ax.set_xticklabels([f"{'English' if l == 'en' else 'Arabic'}\n{g.replace('ar', '~')}" for g, l in cats])
@@ -245,7 +256,8 @@ def plot_e4():
         ("PPL change vs. BF16 (%)", lambda r: 100 * (r["eval_ppl"] / bf16[r["model_id"]]["eval_ppl"] - 1),
          "(e) Perplexity drift (24 passages)", "{:+.2f}"),
     ]
-    fig, axes = plt.subplots(2, 3, figsize=(11.5, 8.2))
+    apply_style()
+    fig, axes = plt.subplots(2, 3, figsize=(10.5, 7.6))
     axes = axes.ravel()
     for ax, (ylabel, fn, title, fmt) in zip(axes, metrics):
         for i, (mid, v, label, color, hatch) in enumerate(cfgs):
@@ -255,9 +267,6 @@ def plot_e4():
             y = fn(r)
             ax.bar(i, y, color=color, alpha=0.85 if not hatch else 0.55, hatch=hatch, edgecolor="black", linewidth=0.5)
             ax.text(i, y, fmt.format(y), ha="center", va="bottom" if y >= 0 else "top", fontsize=9)
-            if title.startswith("(c)") or title.startswith("(d)"):
-                ax.text(i, 0, f"B={cap_pt(r)['batch_size']}", ha="center", va="bottom", fontsize=8, rotation=90,
-                        color="white")
         ax.set_xticks(range(len(cfgs)))
         ax.set_xticklabels([c[2] for c in cfgs], rotation=40, ha="right", fontsize=9.5)
         ax.set_ylabel(ylabel, fontsize=10.5)
@@ -304,7 +313,8 @@ def plot_pareto():
     TPOT = 1000 / per-sequence decode tok/s, i.e. the time between output tokens each
     user sees once decoding is under way (prefill / time-to-first-token excluded)."""
     _cap, e2 = load()
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.4), sharey=False)
+    apply_style()
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.9), sharey=False)
     for ax, ctx in zip(axes, (2048, 8192, 16384)):
         for mid, label, color, marker in MODELS:
             rows = [r for r in series(e2, mid, ctx) if not r.get("over_capacity")]
@@ -319,17 +329,19 @@ def plot_pareto():
                                 xytext=(-30, 5) if "Falcon3-7B" in mid else (4, -10), fontsize=8.5, color=color)
         for slo in (100, 200):
             ax.axvline(slo, color="#888888", ls=":", lw=0.9)
-            ax.text(slo, 0.02, f" {slo} ms", fontsize=7, color="#666666", va="bottom",
+            ax.text(slo, 0.02, f" {slo} ms", fontsize=8.5, color="#666666", va="bottom",
                     transform=ax.get_xaxis_transform())
         ax.set_xscale("log")
         ax.set_xlim(50, 230)
         ax.set_xticks([60, 80, 100, 150, 200])
         ax.set_xticklabels(["60", "80", "100", "150", "200"])
         ax.set_yscale("log")
-        ax.set_xlabel("Steady-state time per output token (ms, decode)")
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        ax.yaxis.set_minor_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}" if str(int(v))[0] in "25" else ""))
+        ax.set_xlabel("Time per output token (ms)")
         ax.set_title(f"{CTX_STYLE[ctx][1]} context")
-    axes[0].set_ylabel("Aggregate decode throughput (tok/s)")
-    axes[0].legend(fontsize=8, loc="upper left")
+    axes[0].set_ylabel("Decode throughput (tok/s)")
+    axes[2].legend(*axes[0].get_legend_handles_labels(), fontsize=8.5, loc="lower right")
     st = fig.suptitle("Throughput vs. steady-state time per token, within capacity (vLLM 0.32.0, one L4, BF16; "
                  "decode by length differencing)", fontsize=11)
     ft = fig.text(0.5, -0.03, "Up-and-left is better. Dotted lines: example 100 / 200 ms TPOT targets. "

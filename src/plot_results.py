@@ -113,7 +113,7 @@ def _plot_crossover_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
     for k in groups:
         groups[k].sort(key=lambda x: x["context_length"])
 
-    fig, axes = plt.subplots(2, 2, figsize=(9.8, 7.0))
+    fig, axes = plt.subplots(2, 2, figsize=(8.6, 6.3))
     ax_tps, ax_mem = axes[0, 0], axes[0, 1]
     ax_eng, ax_ttft = axes[1, 0], axes[1, 1]
 
@@ -151,14 +151,14 @@ def _plot_crossover_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
         ax.set_xlim(-500, 17200)
         ax.grid(True, alpha=0.3)
 
-    ax_tps.set_title("(a) Decode Throughput vs. Context Length (HF Eager)")
+    ax_tps.set_title("(a) Decode throughput (eager)")
     ax_tps.set_xlabel("Context Length (Tokens)")
-    ax_tps.set_ylabel("Decode Throughput (tok/s ± std)")
+    ax_tps.set_ylabel("Decode throughput (tok/s)")
     ax_tps.set_ylim(7.5, 17.5)
 
-    ax_mem.set_title("(b) Persistent State vs. Peak Prefill ΔVRAM")
+    ax_mem.set_title("(b) Persistent state vs. peak ΔVRAM")
     ax_mem.set_xlabel("Context Length (Tokens)")
-    ax_mem.set_ylabel("Memory Above Static Weights (MB)")
+    ax_mem.set_ylabel("Memory above static weights (MiB)")
     ax_mem.set_ylim(-300, 7500)
     # Clean 2-entry legend in upper left that doesn't crowd curves
     mem_handles = [
@@ -167,14 +167,14 @@ def _plot_crossover_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
     ]
     ax_mem.legend(handles=mem_handles, loc="upper left", framealpha=0.92, fontsize=8.5)
 
-    ax_eng.set_title("(c) Total Decode Energy per Token (HF Eager)")
+    ax_eng.set_title("(c) Decode energy per token (eager)")
     ax_eng.set_xlabel("Context Length (Tokens)")
-    ax_eng.set_ylabel("Joules / Output Token (± std)")
+    ax_eng.set_ylabel("J per output token")
     ax_eng.set_ylim(3.5, 8.8)
 
-    ax_ttft.set_title("(d) Prefill Time-To-First-Token (TTFT)")
+    ax_ttft.set_title("(d) Time to first token")
     ax_ttft.set_xlabel("Context Length (Tokens)")
-    ax_ttft.set_ylabel("TTFT (ms ± std)")
+    ax_ttft.set_ylabel("TTFT (ms)")
     ax_ttft.set_ylim(-200, 7800)
 
     # Shared top legend for architectures across the whole figure
@@ -202,7 +202,7 @@ def _plot_crossover_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
 
 
 def _plot_quant_ablation_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
-    fig, axes = plt.subplots(2, 2, figsize=(9.8, 7.0))
+    fig, axes = plt.subplots(2, 2, figsize=(8.6, 6.3))
     ax_dppl, ax_kl = axes[0, 0], axes[0, 1]
     ax_acc, ax_eng = axes[1, 0], axes[1, 1]
 
@@ -243,9 +243,9 @@ def _plot_quant_ablation_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
         )
 
     ax_dppl.axhline(0.0, color="gray", linestyle="--", linewidth=1.2, alpha=0.7)
-    ax_dppl.set_title("(a) Relative Perplexity Drift (ΔPPL%) vs. Weights")
+    ax_dppl.set_title("(a) Perplexity drift vs. weight size")
     ax_dppl.set_xlabel("Static Weight Footprint (GiB)")
-    ax_dppl.set_ylabel("Relative ΔPPL vs. Own BF16 (% ± SE)")
+    ax_dppl.set_ylabel("ΔPPL vs. own BF16 (% ± SE)")
     ax_dppl.set_ylim(-4.5, 5.5)
     ax_dppl.set_xlim(3.5, 15.5)
     ax_dppl.grid(True, alpha=0.3)
@@ -270,8 +270,8 @@ def _plot_quant_ablation_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
                 ax_kl.text(offset, 0.045, "N/A\n(no SSM)", ha="center", va="bottom", fontsize=8.0, color="#555555", fontweight="bold")
 
     ax_kl.set_xticks(list(x_pos))
-    ax_kl.set_xticklabels([a.replace(" (7B)", "") for a in arch_order])
-    ax_kl.set_title(r"(b) Token-Level Logit $\mathrm{KL}(P_{\mathrm{bf16}} \parallel Q)$ (± SE)")
+    ax_kl.set_xticklabels([{"Pure Transformer (7B)": "Transformer\n(Falcon3)", "Pure SSM / Mamba (7B)": "SSM\n(Mamba)", "Parallel Hybrid (7B)": "Hybrid\n(H1)"}.get(a, a.replace(" (7B)", "")) for a in arch_order])
+    ax_kl.set_title(r"(b) KL to BF16 (± SE)")
     ax_kl.set_ylabel("Mean KL Divergence (nats)")
     ax_kl.set_ylim(0, 0.22)
     ax_kl.grid(True, axis="y", alpha=0.3)
@@ -293,9 +293,9 @@ def _plot_quant_ablation_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
                 ax_acc.text(offset, 27.0, "N/A\n(no SSM)", ha="center", va="bottom", fontsize=8.0, color="#555555", fontweight="bold")
 
     ax_acc.set_xticks(list(x_pos))
-    ax_acc.set_xticklabels([a.replace(" (7B)", "") for a in arch_order])
+    ax_acc.set_xticklabels([{"Pure Transformer (7B)": "Transformer\n(Falcon3)", "Pure SSM / Mamba (7B)": "SSM\n(Mamba)", "Parallel Hybrid (7B)": "Hybrid\n(H1)"}.get(a, a.replace(" (7B)", "")) for a in arch_order])
     ax_acc.set_ylim(0, 115)
-    ax_acc.set_title("(c) 200-Item Zero-Shot Accuracy (% ± SE, N=200)")
+    ax_acc.set_title("(c) 200-item accuracy (% ± SE)")
     ax_acc.set_ylabel("Accuracy (%)")
     ax_acc.grid(True, axis="y", alpha=0.3)
 
@@ -315,8 +315,8 @@ def _plot_quant_ablation_2x2(plt, rows: list[dict], out_dir: Path, stem: str):
                 ax_eng.text(offset, 2.2, "N/A\n(no SSM)", ha="center", va="bottom", fontsize=8.0, color="#555555", fontweight="bold")
 
     ax_eng.set_xticks(list(x_pos))
-    ax_eng.set_xticklabels([a.replace(" (7B)", "") for a in arch_order])
-    ax_eng.set_title(f"(d) Total Decode Energy at N={max_ctx} (J/tok ± std)")
+    ax_eng.set_xticklabels([{"Pure Transformer (7B)": "Transformer\n(Falcon3)", "Pure SSM / Mamba (7B)": "SSM\n(Mamba)", "Parallel Hybrid (7B)": "Hybrid\n(H1)"}.get(a, a.replace(" (7B)", "")) for a in arch_order])
+    ax_eng.set_title(f"(d) Decode energy at N={max_ctx}")
     ax_eng.set_ylabel("Joules / Token (± std)")
     ax_eng.set_ylim(0, 10.5)
     ax_eng.grid(True, axis="y", alpha=0.3)
@@ -392,7 +392,7 @@ def generate_vllm_comparison_plots(path: Path, data: dict):
     out_dir = path.parent / "plots"
     out_dir.mkdir(exist_ok=True)
 
-    fig, axes = plt.subplots(2, 2, figsize=(9.8, 7.0))
+    fig, axes = plt.subplots(2, 2, figsize=(8.6, 6.3))
     ax_tps, ax_mbu = axes[0, 0], axes[0, 1]
     ax_eng, ax_ttft = axes[1, 0], axes[1, 1]
 
@@ -436,25 +436,25 @@ def generate_vllm_comparison_plots(path: Path, data: dict):
         ax.set_xlim(200, 8500)
         ax.grid(True, alpha=0.3)
 
-    ax_tps.set_title("(a) Decode Throughput: vLLM vs. HF Eager")
+    ax_tps.set_title("(a) Decode throughput")
     ax_tps.set_xlabel("Context Length (Tokens)")
-    ax_tps.set_ylabel("Throughput (tok/s ± std)")
+    ax_tps.set_ylabel("Throughput (tok/s)")
     ax_tps.set_ylim(7.0, 19.5)
 
-    ax_mbu.set_title("(b) GDDR6 Model Bandwidth Utilization (MBU %)")
+    ax_mbu.set_title("(b) Bandwidth utilization (MBU)")
     ax_mbu.set_xlabel("Context Length (Tokens)")
-    ax_mbu.set_ylabel("% of L4 300 GB/s Peak (± std)")
+    ax_mbu.set_ylabel("% of 300 GB/s peak")
     ax_mbu.axhline(100.0, color="gray", linestyle=":", linewidth=1.5, alpha=0.7, label="Peak Bandwidth (300 GB/s)")
     ax_mbu.set_ylim(38.0, 103.0)
 
-    ax_eng.set_title("(c) Total Decode Energy per Token")
+    ax_eng.set_title("(c) Decode energy per token")
     ax_eng.set_xlabel("Context Length (Tokens)")
-    ax_eng.set_ylabel("Joules / Output Token (± std)")
+    ax_eng.set_ylabel("J per output token")
     ax_eng.set_ylim(3.5, 8.5)
 
-    ax_ttft.set_title("(d) Prefill Time-To-First-Token (TTFT)")
+    ax_ttft.set_title("(d) Time to first token")
     ax_ttft.set_xlabel("Context Length (Tokens)")
-    ax_ttft.set_ylabel("TTFT (ms ± std)")
+    ax_ttft.set_ylabel("TTFT (ms)")
     ax_ttft.set_ylim(0, 4000)
 
     # Shared top legend: 3 architectures + 2 engine styles
