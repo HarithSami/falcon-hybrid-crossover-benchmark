@@ -381,7 +381,7 @@ An independent review of the paper and docs checked ~60 numbers against the JSON
 - [x] **Milestone 4:** Execute 7B Quantization Ablation (`bf16` vs. `int4_uniform` vs. `int4_mixed_ssm`) via `--mode quant-ablation` ($n=5$ trials, `results/benchmark_quant-ablation.json`).
 - [x] **Milestone 5:** Package and release the **Energy & MFU/MBU Instrumentation for vLLM** ([`src/vllm_energy_mfu_profiler.py`](src/vllm_energy_mfu_profiler.py), [`src/modal_vllm_benchmark.py`](src/modal_vllm_benchmark.py), [`src/recompute_hf_roofline.py`](src/recompute_hf_roofline.py), [`results/benchmark_vllm_mfu.json`](results/benchmark_vllm_mfu.json), and [`results/plots/benchmark_vllm_mfu_charts.png`](results/plots/benchmark_vllm_mfu_charts.png)).
 - [x] **Milestone 6:** v2 5-trial re-run after external review; consolidate single source of truth in `results/RESULTS.md`.
-- [x] **Milestone 7 (Outreach, 2026-12-01):** Replied to the community comment on [HF Discussion #4](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct/discussions/4) with the EN/AR tokenizer-fertility result (Section 2.2); LinkedIn posts scheduled (Arabic SFT project: 2026-12-08; Falcon benchmark: 2026-12-16).
+- [x] **Milestone 7 (Outreach, 2026-12-01):** Replied to the community comment on [HF Discussion #4](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct/discussions/4) with the EN/AR tokenizer-fertility result (Section 2.2).
 
 ### Phase 2 (Next) · full plan: [`PHASE2_PLAN.md`](PHASE2_PLAN.md)
 - [x] **E0 environment lock + smoke (2026-12-04):** `vllm==0.32.0` pinned; B=1 reproduces Phase 1 within 2% (Section 2.3).
