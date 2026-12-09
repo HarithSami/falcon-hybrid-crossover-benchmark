@@ -1,0 +1,44 @@
+[
+  {
+    "model": "Falcon3-7B-Instruct",
+    "decode_steps": 32,
+    "unprofiled_tpot_ms": 64.387,
+    "profiled_wall_ms_per_step": 65.47,
+    "gpu_busy_ms_per_step": 61.12,
+    "gpu_idle_share_profiled": 0.066,
+    "gpu_idle_share_vs_unprofiled_tpot": 0.051,
+    "kernels_per_step": 1205.9,
+    "mean_kernel_us": 50.7,
+    "median_kernel_us": 2.8,
+    "launch_api_calls_per_step": 1216.9,
+    "host_us_per_launch_unprofiled": 52.9
+  },
+  {
+    "model": "Falcon3-Mamba-7B-Instruct",
+    "decode_steps": 32,
+    "unprofiled_tpot_ms": 143.313,
+    "profiled_wall_ms_per_step": 213.96,
+    "gpu_busy_ms_per_step": 59.16,
+    "gpu_idle_share_profiled": 0.724,
+    "gpu_idle_share_vs_unprofiled_tpot": 0.587,
+    "kernels_per_step": 2795.0,
+    "mean_kernel_us": 21.1,
+    "median_kernel_us": 1.6,
+    "launch_api_calls_per_step": 2738.9,
+    "host_us_per_launch_unprofiled": 52.3
+  },
+  {
+    "model": "Falcon-H1-7B-Instruct",
+    "decode_steps": 32,
+    "unprofiled_tpot_ms": 142.295,
+    "profiled_wall_ms_per_step": 191.98,
+    "gpu_busy_ms_per_step": 63.85,
+    "gpu_idle_share_profiled": 0.667,
+    "gpu_idle_share_vs_unprofiled_tpot": 0.551,
+    "kernels_per_step": 3055.8,
+    "mean_kernel_us": 20.9,
+    "median_kernel_us": 1.7,
+    "launch_api_calls_per_step": 3064.8,
+    "host_us_per_launch_unprofiled": 46.4
+  }
+]

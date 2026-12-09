@@ -142,7 +142,7 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 - **Capacity check is partial.** Past capacity, aggregate tok/s stops rising (+0–5%), which shows capacity < 2x the fit point, not the exact limit. The capacities do match vLLM's block math exactly for H1: blocks / (ceil(len/1568) + 1) = 73/3 = 24.33, 71/7 = 10.14, 59/12 = 4.92. The headline ratios are floors (10/5, 4/2) and depend on configuration: `max_model_len = ctx + 192`, `max_num_batched_tokens = max_model_len`, `gpu_memory_utilization = 0.92`, and vLLM's Mamba page padding.
 - **Known measurement weakness (resolved in 2.5):** decode window = run time minus a separately measured prefill. At large B the window is small next to prefill (Mamba 8K B=64: 16.7 s vs. 218.8 s), and early sequences decode while later ones are still prefilling. This mostly affects Mamba at B >= 32; the H1/Falcon3 headline points (B <= 10) should move only a few percent (reviewer estimate, unverified). Fix: re-measure decode by differencing two decode lengths (e.g. 128 vs. 64), which cancels prefill. Until then, treat Mamba's B >= 32 decode numbers as approximate.
 - Per-B standard deviations (0.1–2%) are within-container noise only; each configuration ran on one Modal L4.
-- The analytical MFU/MBU at B > 1 assumes all B sequences run concurrently, so the "MBU ~50% past capacity" figure is partly circular. Pre-existing profiler issue: attention FLOPs use `num_kv_heads` instead of query heads (`src/vllm_energy_mfu_profiler.py:304`). This undercounts MFU, more at long context and for GQA models; it also affects Phase 1's (small) MFU figures.
+- The analytical MFU/MBU at B > 1 assumes all B sequences run concurrently, so the "MBU ~50% past capacity" figure is partly circular. (The attention-FLOPs bug that used `num_kv_heads` instead of query heads is fixed; see 2.7.)
 
 ### 2.5 Phase 2 E2b: Decode Re-Measured by Length Differencing (2026-12-05, [`results/phase2/e2b_decode_diff.json`](results/phase2/e2b_decode_diff.json))
 - **Method (fixes the open weakness in 2.4):** each B runs the *same* prompts with 64 and with 128 generated tokens, in alternating order. Prefill, decode piggybacked on prefill, and the staggered tail are identical in both runs. The difference is 64 decode steps at full batch B: decode tok/s = 64B / delta-t, J/token = delta-E / 64B. Energy comes from the NVML hardware energy counter. End-to-end J/token = the 128-token run's energy / 128B, measured directly (no subtraction). n=5 for Falcon3 and H1, n=3 for Mamba.
@@ -155,11 +155,11 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 | 16K | 2.590 (B=2) / 1.424 (B=4) | **1.82x** | 5.40 / 4.53 | **1.19x** |
 
 - **Mamba: E2's subtraction method under-reported large-B decode badly.** The gap grows with B: +7% at 2K B=16, +25% at 2K B=64, +62% at 8K B=64 (487 -> 790 tok/s). New Mamba decode figures:
+  - *Superseded for B=128/256: 64-vs-128-token differencing is invalid above B=64; see the E2c re-measurement in §2.9.*
   - 2K: 804 tok/s at B=64, 1,199 at B=128, 1,615 ± 282 at B=256 (noisy). Decode J/token 0.090 / 0.060 / 0.046.
-  - 8K: 790 tok/s, 0.091 J/tok at B=64.
-  - The B=128/256 job at 8K didn't complete (no result on the volume), so 8K stops at B=64.
+  - 8K: 790 tok/s, 0.091 J/tok at B=64; 1,242 ± 18 tok/s (0.058) at B=128 and 1,549 ± 27 tok/s (0.047) at B=256 (re-run 2026-12-05 as separate jobs, [`results/phase2/e2b_followup.json`](results/phase2/e2b_followup.json); the original combined job never returned).
   - The older `mamba_ext` run (prefill subtraction, B=64-256) is superseded and kept only for provenance ([`results/phase2/e2_mamba_ext.json`](results/phase2/e2_mamba_ext.json)).
-- **End-to-end, Mamba's decode lead mostly disappears:** 2K 0.620 J/tok (B=256) vs. 0.600 for Falcon3; 8K 2.14 (B=64) vs. 2.13 for H1 and 2.46 for Falcon3. Prefill dominates at 2K–8K inputs with 128 outputs. Mamba's quality gap (50% vs. 90%) still applies.
+- **End-to-end, Mamba's decode lead mostly disappears:** 2K 0.620 J/tok (B=256) vs. 0.600 for Falcon3; 8K 2.14 (B=64) and 2.04 (B=256) vs. 2.13 for H1 and 2.46 for Falcon3. Prefill dominates at 2K–8K inputs with 128 outputs. Mamba's quality gap (50% vs. 90%) still applies.
 - **Capacity confirmed exactly with capacity+1 points.** Throughput drops sharply when one more request than fits is submitted: H1 8K B=11 72 tok/s vs. 115 at B=10; Falcon3 8K B=6 43 vs. 63; H1 16K B=5 36 vs. 51; Falcon3 16K B=3 22 vs. 28; H1 2K B=25 169 vs. 266.
   - **Exception: Falcon3-7B at 2K fits 23, not 22.** B=23 gives 265 tok/s vs. 257 at B=22. vLLM's 22.4 is computed at `max_model_len` (2,240 tokens), but the sequences only reach 2,176 (50,080 / 2,176 = 23.0), as the reviewer predicted. Using 23, the 2K decode comparison is 0.272 (F3) vs. 0.270 (H1), still a tie.
 - **Board power during decode is 70.8–73.0 W at every point** (hardware counter), confirming J/token ≈ 72 W / throughput.
@@ -186,11 +186,89 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 - **Mamba's constant-size state doesn't save it on Arabic:** its tokenizer is the least efficient (0.98 chars/token), and its prefill is the slowest per token (E2), so it pays most for long Arabic prompts.
 - **Caveats:**
   - One workload shape: a batch of documents summarized into 128 tokens. Prefill-heavy by design, which suits RAG and summarization.
-  - Generated summaries are not quality-scored, and their language isn't enforced.
+  - Generated summaries are not quality-scored here, and their language isn't enforced (scored separately in §2.8).
   - "Decode J/char" (in the JSON) mixes decoding with queueing whenever a group exceeds a model's capacity, so it isn't a pure per-step figure. Energy per document and documents per hour are the clean metrics.
   - n=3, single container per configuration.
   - FLORES+ is news, travel and children's-encyclopedia text in Modern Standard Arabic; dialectal Arabic may tokenize differently.
 - **P3 (content-matched Arabic widens H1's advantage by ~the token ratio) holds:** the Falcon3/H1 energy ratio goes from 1.2x (English ~16K) to 3.0x (Arabic ~16K).
+
+### 2.7 Phase 2 E4: Online FP8 and an Eager Profiler Control (2026-12-05, [`results/phase2/e4_fp8.json`](results/phase2/e4_fp8.json), [`results/phase2/e4_eager_profiler_analysis.json`](results/phase2/e4_eager_profiler_analysis.json), [plot](results/plots/phase2_e4_fp8_profiler.png))
+- **FP8 setup:** vLLM 0.32.0 online `fp8_per_tensor` (W8A8, static per-tensor weight scales), 8K context, one engine per (model, variant). Per engine: weights loaded, vLLM-reported capacity, a parameter census by dtype, perplexity on the Phase 1 24-passage corpus (vLLM `prompt_logprobs`, same 1,024-token truncation), and decode-length-differenced throughput/J at B=1 and B=min(capacity, 64), n=3.
+- **Method check:** vLLM BF16 perplexity reproduces Phase 1's HF numbers within 0.5% (Falcon3 14.49 vs 14.43; H1 37.85 vs 37.77; Mamba 6.488 vs 6.494).
+
+| 8K, one L4 | Weights GiB | Capacity | B=1 tok/s | Decode J/tok at capacity | End-to-end J/tok | PPL vs BF16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Falcon3-7B BF16 | 13.93 | 5.5 | 16.5 | 1.099 (B=5) | 2.46 | — |
+| Falcon3-7B FP8 | 7.75 | 12.0 | 26.9 | 0.486 (B=12) | **1.51** | −0.80% |
+| Falcon-H1-7B BF16 | 14.23 | 10.1 | 16.1 | 0.626 (B=10) | 2.13 | — |
+| Falcon-H1-7B FP8 (all linears) | 8.06 | 23.0 | 26.1 | 0.369 (B=23) | 1.57 | +2.05% |
+| Falcon-H1-7B FP8, Mamba mixer BF16 | 9.14 | 20.9 | 23.1 | **0.308** (B=20) | 1.52 | +1.31% |
+| Falcon3-Mamba-7B BF16 | 13.56 | 267 | 17.3 | 0.087 (B=64) | 2.06 | — |
+
+- **FP8 helps Falcon3-7B more than H1, and erases H1's end-to-end lead at 8K.** Both models roughly halve their weights and gain 2.2–2.3x capacity. End-to-end (8K in, 128 out) Falcon3 FP8 reaches 1.51 J/tok vs 1.52–1.57 for H1 FP8: a tie, where BF16 had H1 1.16x lower. H1 keeps a 1.6x lower *decode* J/token (0.308 vs 0.486) and ~1.7–1.9x the capacity, so its lead returns as outputs get longer.
+- **Keeping H1's Mamba-2 mixer in BF16 costs 1.08 GiB and buys back about half the perplexity drift:** +1.31% vs +2.05% (per-passage paired difference 1.00 ± 0.54 points, ~1.9 SE, keep-SSM better on 14/24 passages: suggestive, not conclusive). Its decode was also *faster* at capacity (233 vs 195 tok/s, though at B=20 vs 23); per-tensor FP8 GEMMs on the Mamba projections don't pay off at this size. This mirrors Phase 1's NF4 result (branch-aware precision lowers distortion), now with a fused kernel path where it does not cost speed.
+- **vLLM's online FP8 does nothing to Falcon3-Mamba-7B:** "Quantizing 0 layers"; weights, capacity, PPL and throughput are identical to BF16. The pure-SSM model has no FP8 path in vLLM 0.32 without a pre-quantized checkpoint.
+- **Pitfall:** vLLM's Falcon-H1 names its SSM linears `model.layers.{i}.mixer.in_proj/out_proj` and its attention `model.layers.{i}.qkv_proj/o_proj`; nothing contains "mamba". The first "keep Mamba" run used `ignore=["*mamba*"]`, matched nothing, and was a repeat of uniform FP8 (kept as `fp8_keep_mamba` for provenance; its B=23 throughput, 178 vs 195 tok/s, gives a ~9% container-to-container spread at large B). Always check the "Quantizing N layers" log line and a dtype census.
+- **Eager profiler control (closes the Phase 1 causal gap).** `torch.profiler` on the exact Phase 1 HF stack (torch 2.5.1, transformers 4.57.6, mamba_ssm 2.3.1, causal_conv1d 1.7.0), 2K context, B=1, 32 decode steps:
+
+| HF eager, 2K, B=1 | ms/token (unprofiled) | GPU busy ms/token | GPU idle | Kernels/token | Median kernel |
+|---|---:|---:|---:|---:|---:|
+| Falcon3-7B | 64.4 | 61.1 | 5% | 1,206 | 2.8 µs |
+| Falcon-H1-7B | 142.3 | 63.9 | **55%** | 3,056 | 1.7 µs |
+| Falcon3-Mamba-7B | 143.3 | 59.2 | **59%** | 2,795 | 1.6 µs |
+
+  The SSM models' GPU work per token (59–64 ms) is the same as Falcon3's and close to their vLLM CUDA-graph TPOT (58–61 ms); the rest of each step the GPU waits for the host to issue ~2,800–3,100 tiny kernels (~46–52 µs of host time per launch). This *directly* shows the eager gap is launch/dispatch overhead, not bandwidth.
+  - Caveat: this container's eager SSM decode (7.0 tok/s) is slower than Phase 1's (9.0–9.5) while Falcon3 matches (15.5 vs 15.9). A host-bound workload depends on the host CPU, which is itself consistent with the finding; but it means the 55–59% idle share is specific to this host.
+  - The in-container summary (`e4_eager_profiler.json`) counted the `fwd_step` annotation as a GPU kernel; [`src/analyze_eager_traces.py`](src/analyze_eager_traces.py) recomputes from the raw traces and supersedes it.
+- **E2b repeat in a fresh container:** Falcon3 8K B=5 decode 1.141 vs 1.137 J/tok, H1 8K B=10 0.638 vs 0.628; end-to-end 2.48 / 2.15 vs 2.46 / 2.13. The E4 BF16 engines give a third repeat (1.099 / 0.626). The 8K decode ratio is 1.76–1.81x across three containers.
+- **MFU fix:** attention FLOPs now count query heads (`src/vllm_energy_mfu_profiler.py`); stored MFU values recomputed with [`src/recompute_mfu.py`](src/recompute_mfu.py) (B=1 MFU 0.11–0.24%). The HF-roofline profile for H1 also used 4 KV heads instead of the config's 2; H1 eager MBU at 8K becomes 46.7% (was 47.9%).
+
+### 2.8 Phase 2b Follow-ups (2026-12-06, [`results/phase2/phase2b_summary.json`](results/phase2/phase2b_summary.json) via [`src/analyze_phase2b.py`](src/analyze_phase2b.py), [TPOT plot](results/plots/phase2_throughput_vs_tpot.png))
+- **Throughput vs per-user latency (E2/E2b data, no new run).** Within each model's capacity, per-sequence TPOT only rises from ~60 to ~90 ms as B grows. For Falcon3-7B and H1 the binding limit on one L4 is capacity (KV/state memory), not a TPOT target: both stay under a 100 ms SLO up to capacity at 2K–16K. Mamba reaches B=256 at 8K before TPOT passes ~165 ms.
+- **Capacity sensitivity** (`e1b_capacity_sensitivity.json`): vLLM-reported max concurrency at `gpu_memory_utilization` 0.90 / 0.92 (E1) / 0.94. Absolute capacity moves ~±10–20% per 0.02, but H1/Falcon3 is stable: 1.07 / 1.09 / 1.10x at 2K, 1.87 / 1.86 / 1.87x at 8K, 2.35 / 2.35 / 2.32x at 16K. The E1 ratio is not an artifact of the 0.92 setting.
+- **H1 TTFT re-run** (`h1_ttft_rerun.json`; Phase 1 function, n=5, per-trial TTFT now recorded): the first trial at each new context length is a cold-shape spike (677 ms at 512, 1,762 ms at 4096); the remaining four trials are tight. Warm TTFT: **194.6 ± 5.6 ms at 512** (Phase 1 reported 258.2 ± 175.4) and **1,573.5 ± 7.3 ms at 4096** (Phase 1: 1,593.0 ± 101.3). The spread was warmup, not noise in steady state. An earlier re-run without per-trial logging (`h1_ttft_rerun_run1.json`) reproduced the same mean ± std pattern (298 ± 210, 1,667 ± 97). Only TTFT is used from these runs: this host decoded slower than Phase 1 (6.9 vs 9.0 tok/s).
+- **Official TII 4-bit checkpoints** (`e4b_int4.json`; same protocol as E4, 8K):
+
+| 8K, one L4 | Weights GiB | Capacity | B=1 tok/s | Decode J/tok at capacity | End-to-end J/tok | PPL vs vLLM BF16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Falcon3-7B BF16 | 13.93 | 5.5 | 16.5 | 1.099 (B=5) | 2.46 | — |
+| Falcon3-7B FP8 (online) | 7.75 | 12.0 | 26.9 | 0.486 (B=12) | 1.51 | −0.80% |
+| Falcon3-7B GPTQ-Int4 | 4.74 | 15.7 | 46.3 | 0.365 (B=15) | 1.95 | +5.57% |
+| Falcon3-7B AWQ (4-bit) | 4.76 | 15.7 | 46.2 | 0.348 (B=15) | 1.94 | +5.32% |
+| Falcon-H1-7B FP8, mixer BF16 | 9.14 | 20.9 | 23.1 | 0.308 (B=20) | 1.52 | +1.31% |
+
+  - 4-bit nearly triples Falcon3's B=1 speed and capacity, and its decode energy at capacity (0.35–0.37 J) reaches H1-FP8 territory, but at 2.6–4.3x the perplexity cost of H1 FP8 (+5.3–5.6% vs +1.3–2.1%). End-to-end J/tok is *worse* than FP8 (1.94 vs 1.51). The end-to-end run (8K in, 128 out) is prefill-dominated, so this implies more energy per prefilled token with the 4-bit kernels, consistent with weight-only 4-bit GEMMs (dequantize, then BF16 math) being less efficient than FP8 W8A8 tensor-core GEMMs on large prefill batches. Prefill time was not logged separately, so this is an inference.
+  - **TII's Falcon-H1-7B GPTQ checkpoints cannot be served on current vLLM.** Both `-GPTQ-Int4` and `-GPTQ-Int8` use `desc_act=True` (act-order), which vLLM 0.32 refuses ("no longer supported"). The Int4 config also declares `max_position_embeddings=8192` (base: 262,144, same `rope_theta`), which blocks an 8K+ run until overridden. Not worked around: disabling act-order would mis-map the weights, and an older vLLM would break comparability. No official AWQ exists for H1 and none of any kind for Falcon3-Mamba (GGUF only). This is a practical deployment gap for H1 worth flagging to TII; a self-quantized Mamba-protected 4-bit H1 is left as a separate phase.
+- **Summary quality (E3b)** (`e3b_summary_scores.json`; generated text kept private). Each model summarized all 64 E3 documents (32 Arabic, 32 English; ~4K and ~16K chars; the same content in both languages) with its chat template, greedy, `repetition_penalty=1.05`, max 384 new tokens, prompt asking for a summary in the document's language. Judge: `Qwen2.5-72B-Instruct-AWQ`, document + summary, four 1–5 criteria, JSON reply (192/192 parsed). Mean ± SE, n=32 per cell:
+
+| Model | Lang | Faithfulness | Coverage | Fluency | Language | Hit 384-token cap | Arabic-script share |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Falcon3-7B | EN | 4.00±0.18 | 3.12±0.18 | 5.00±0.00 | 5.00 | 19% | — |
+| Falcon3-7B | AR | 3.03±0.29 | 1.34±0.10 | 4.06±0.27 | 4.62 | 28% | 1.00 |
+| Falcon-H1-7B | EN | 4.38±0.09 | 3.50±0.12 | 4.97±0.03 | 5.00 | 53% | — |
+| Falcon-H1-7B | AR | 3.56±0.16 | 2.75±0.12 | 3.69±0.20 | 3.44±0.25 | 97% | 0.81 |
+| Falcon3-Mamba-7B | EN | 1.62±0.14 | 1.53±0.12 | 3.06±0.19 | 4.75 | 75% | — |
+| Falcon3-Mamba-7B | AR | 1.19±0.07 | 1.09±0.05 | 2.28±0.11 | 4.91 | 97% | 1.00 |
+
+  - **On identical content, every model summarizes Arabic worse than English.** Coverage drops 3.50→2.75 (H1), 3.12→1.34 (Falcon3), 1.53→1.09 (Mamba).
+  - **H1 is the best Arabic summarizer of the three** (highest faithfulness and coverage), but 11 of its 32 Arabic summaries drift into English part-way (Arabic-script share < 0.8), which drives its low language score. Falcon3's Arabic summaries stay in Arabic but mostly restate the opening paragraph and stop (coverage 1.34).
+  - **Falcon3-Mamba-7B does not produce usable summaries of these long multi-topic documents in either language** (faithfulness 1.6 EN, 1.2 AR; frequent repetition loops). Its lowest J/token in E2/E3 does not come with usable output on this task, so per-token energy alone overstates it here.
+  - Caveats: one LLM judge, no human validation; FLORES+ documents are concatenations of unrelated sentences, so "coverage" of a ~16K-char document within 384 tokens is inherently hard; truncation at 384 tokens affects H1 and Mamba most (the judge was not told about the cap); greedy decoding, single prompt.
+
+### 2.9 Corrections After the Pre-Submission Review (2026-12-06)
+An independent review of the paper and docs checked ~60 numbers against the JSON (Phase 1 all match) and found these errors. They are corrected in the paper, README, RESULTS and dataset card; the entries above are kept as written at the time.
+- **Mamba B=128/256 decode (§2.5, §2.8) was a measurement artefact.** With `max_num_batched_tokens = max_model_len`, vLLM prefills about one prompt per step, so in the 128-token run early requests generate extra tokens during later prompts' prefill. 64-vs-128 differencing isolates full-batch decode only while B ≤ 64. At 8K B=256 the 64-token difference was only 10.6 s of a 932 s run. Re-measured with 448-vs-320 tokens (E2c, `e2c_mamba_long_decode.json`): 2K 1,245 / 1,579 tok/s at B=128/256 (0.058 / 0.046 J/tok); 8K 1,267 / 1,502 tok/s (0.057 / 0.048 J/tok). The "159–165 ms TPOT at B=256" in §2.8 is replaced by 162–170 ms. In practice the old values were within 4% of these (e.g. 8K B=256: 1,549 vs 1,502 tok/s, 0.047 vs 0.048 J/tok), so the bias was small; the method fix still matters for the record. B ≤ 64 and all end-to-end values are unaffected.
+- **H1's "1.81x lower decode energy" is a batch-size effect.** At equal B the two attention models are within 0–7% (8K B=4: 1.286 vs 1.252; 16K B=2: 2.590 vs 2.432; 2K B=16: Falcon3 4% lower). Summaries now say "filling the capacity (B=10 vs 5) lowers decode energy 1.81x".
+- **"Capacity confirmed exactly" (§2.5) is wrong at 2K:** Falcon3 fits 23 (vLLM sizes capacity at N+192, the run uses N+128). 8K/16K and H1 2K are confirmed (21–37% drops).
+- **FP8 keep-SSM is not free:** 11% slower at B=1 (23.1 vs 26.1 tok/s). Drift falls by about a third (not half). H1's FP8 decode advantage is 1.3–1.6x, not 1.6x.
+- **Summary quality is confounded by the token cap:** 384 tokens is ~490 Arabic characters for Falcon3 and ~380 for Mamba vs ~1,800 English; H1 hit the cap in 97% of Arabic vs 53% of English summaries. H1 leads clearly only on Arabic coverage; its faithfulness lead is within ~1.6 SE, and Falcon3 is higher on Arabic fluency/language.
+- **TPOT is steady-state only:** with all requests submitted at once, stalls of about one prompt's prefill per later request (0.5–5.6 s per prompt at 2K–16K, E2 B=1) are not captured.
+- **vLLM `max_num_seqs` guideline was stale:** on vLLM 0.32 the issue is H1 at 16K (Mamba cache has 58 blocks); Mamba ran fine at 256.
+- **Units:** Phase 1 memory is MiB (code divides by 1024²); "GB" labels were wrong.
+- **Smaller numbers:** bitsandbytes SSM slowdown 23–26%; vLLM energy drop 39–42%; MBU 82.0 → 66.6% from 512 to 16K; MFU 0.11–0.24%; post-load idle up to 44.4 W; Falcon3 weights 14,220.3 MiB; Arabic token ratio 2.7x on FLORES+ (2.9x on the 24-passage corpus).
+- **Statistics softened:** KL "≈3 combined SE" used token-level unpaired SEs (now "lower on average"); accuracy shifts are up to ~1.7 SE, not 1–1.5; the ΔPPL difference is not significant.
+- **Profiler idle share is host-dependent:** ~40–45% at Phase 1's step time, vs 55–59% on the profiling host.
+- **Paper:** retitled ("Where Does the Hybrid Pay Off? …"), new abstract, research questions and contributions, expanded related work, data/licenses statement; the unverified IEEE P1959/P1960 citation and the TODO comments were removed.
 
 ---
 
@@ -207,11 +285,11 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 
 | Architecture (`model_id`) | Static Weights (MB) | Context | TTFT (ms) | Decode (`tok/s`) | Peak VRAM (MB) | KV / State Growth (MB) | Energy (`J/tok`) | Eval PPL | Zero-Shot Task Acc |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 512 | 144.5 | 16.2 | 14456.9 | +236.5 | 4.4199 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 2048 | 531.9 | 15.7 | 14864.9 | +644.6 | 4.5352 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 4096 | 1172.7 | 15.0 | 15409.1 | +1188.7 | 4.7639 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 8192 | 2466.9 | 14.1 | 16497.3 | +2276.9 | 5.0723 | 17.53 | 80% |
-| Pure Transformer (7B) (`Falcon3-7B`) | 14220.4 | 16384 | 5373.3 | 11.8 | 18673.7 | +4453.4 | 6.0419 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 512 | 144.5 | 16.2 | 14456.9 | +236.5 | 4.4199 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 2048 | 531.9 | 15.7 | 14864.9 | +644.6 | 4.5352 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 4096 | 1172.7 | 15.0 | 15409.1 | +1188.7 | 4.7639 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 8192 | 2466.9 | 14.1 | 16497.3 | +2276.9 | 5.0723 | 17.53 | 80% |
+| Pure Transformer (7B) (`Falcon3-7B`) | 14220.3 | 16384 | 5373.3 | 11.8 | 18673.7 | +4453.4 | 6.0419 | 17.53 | 80% |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | 13896.7 | 512 | 252.9 | 7.0 | 14218.8 | +322.1 | 7.2381 | 8.94 | 80% |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | 13896.7 | 2048 | 800.0 | 6.8 | 14814.3 | +917.7 | 7.5640 | 8.94 | 80% |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | 13896.7 | 4096 | 1683.0 | 6.9 | 15608.4 | +1711.8 | 7.6713 | 8.94 | 80% |
@@ -226,11 +304,11 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 ### 3.2 Historical 7B Quantization Ablation (v1, Superseded)
 
 > [!NOTE]
-> Superseded by Section 2 of `results/RESULTS.md`. In v2 (5 trials, 200-item probe), no catastrophic accuracy collapse occurs; probe accuracy shifts are within 1–1.5 SE across all models.
+> Superseded by Section 2 of `results/RESULTS.md`. In v2 (5 trials, 200-item probe), no catastrophic accuracy collapse occurs; probe accuracy shifts are at most ~1.7 SE across all models.
 
 | Architecture (`model_id`) | Precision | Static Weights (MB) | Eval PPL ($\Delta\%$) | Logit KL vs BF16 | Top-1 Agree | Task Acc (v1 5-item) | Decode @ 8K | Energy @ 8K |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Pure Transformer (7B) (`Falcon3-7B`) | bf16 | 14220.4 | 17.53 (+0.0%) | 0.0000 | 100.0% | 80% | 14.1 | 5.0723 |
+| Pure Transformer (7B) (`Falcon3-7B`) | bf16 | 14220.3 | 17.53 (+0.0%) | 0.0000 | 100.0% | 80% | 14.1 | 5.0723 |
 | Pure Transformer (7B) (`Falcon3-7B`) | int4_uniform | 4808.4 | 17.63 (+0.57%) | 0.1729 | 82.4% | 80% | 17.9 | 3.9659 |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | bf16 | 13896.7 | 8.94 (+0.0%) | 0.0000 | 100.0% | 80% | 6.9 | 7.9367 |
 | Pure SSM / Mamba (7B) (`Falcon3-Mamba-7B`) | int4_uniform | 4359.0 | 9.14 (+2.25%) | 0.0764 | 88.7% | 40% | 6.9 | 7.3498 |
@@ -303,7 +381,7 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 - [x] **Milestone 4:** Execute 7B Quantization Ablation (`bf16` vs. `int4_uniform` vs. `int4_mixed_ssm`) via `--mode quant-ablation` ($n=5$ trials, `results/benchmark_quant-ablation.json`).
 - [x] **Milestone 5:** Package and release the **Energy & MFU/MBU Instrumentation for vLLM** ([`src/vllm_energy_mfu_profiler.py`](src/vllm_energy_mfu_profiler.py), [`src/modal_vllm_benchmark.py`](src/modal_vllm_benchmark.py), [`src/recompute_hf_roofline.py`](src/recompute_hf_roofline.py), [`results/benchmark_vllm_mfu.json`](results/benchmark_vllm_mfu.json), and [`results/plots/benchmark_vllm_mfu_charts.png`](results/plots/benchmark_vllm_mfu_charts.png)).
 - [x] **Milestone 6:** v2 5-trial re-run after external review; consolidate single source of truth in `results/RESULTS.md`.
-- [x] **Milestone 7 (Outreach, 2026-12-01):** Replied to the community comment on [HF Discussion #4](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct/discussions/4) with the EN/AR tokenizer-fertility result (Section 2.2); LinkedIn posts scheduled (Arabic SFT project: 2026-12-08; Falcon benchmark: 2026-12-16).
+- [x] **Milestone 7 (Outreach, 2026-12-01):** Replied to the community comment on [HF Discussion #4](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct/discussions/4) with the EN/AR tokenizer-fertility result (Section 2.2).
 
 ### Phase 2 (Next) · full plan: [`PHASE2_PLAN.md`](PHASE2_PLAN.md)
 - [x] **E0 environment lock + smoke (2026-12-04):** `vllm==0.32.0` pinned; B=1 reproduces Phase 1 within 2% (Section 2.3).
@@ -313,6 +391,9 @@ Dynamic marginal energy ($E_{\text{dynamic}}$), which subtracts container idle f
 - [x] **E1 capacity probe (2026-12-04):** max concurrency for 3 models x {2K, 8K, 16K}; P1 confirmed (Section 2.3).
 - [x] ~~**Multi-request batching in vLLM**~~ (done as E0-E2) (`B >= 16`, `max_num_seqs` sweep): throughput, J/token and peak VRAM vs. batch size; test whether H1's smaller state allows larger batches before KV/state exhaustion.
 - [x] ~~**Arabic prompt set + energy per character:**~~ (done as E3, Section 2.6) dedicated Arabic prompts at matched character lengths; report J/char and J/passage alongside J/token.
-- [ ] **Low-bit kernels with SSM branch protected:** FP8 / AWQ / Marlin on attention + MLP, Mamba projections kept in BF16.
-- [ ] **Overhead attribution control:** Nsight Systems / `torch.profiler` kernel-gap trace or `torch.compile(mode="reduce-overhead")` on the same stack.
-- [ ] **Re-run `Falcon-H1-7B` TTFT at N=512 and N=4096** to resolve the warmup-spike std (Table 1 TODO).
+- [x] **Low-bit kernels with SSM branch protected:** online FP8 in vLLM with the Mamba-2 mixer kept in BF16 (§2.7). Official TII GPTQ/AWQ 4-bit tested in §2.8 (Falcon3 only; H1's GPTQ checkpoints are not servable on vLLM 0.32).
+- [x] **Overhead attribution control:** `torch.profiler` kernel-gap trace on the Phase 1 stack (§2.7): GPU idle 55–59% per SSM decode step vs 5% for Falcon3.
+- [x] **Re-run `Falcon-H1-7B` TTFT at N=512 and N=4096** (§2.8): first-trial cold-shape spike; warm TTFT 194.6 ± 5.6 ms (512), 1,573.5 ± 7.3 ms (4096).
+- [x] **Throughput-vs-TPOT plot, capacity sensitivity, summary quality scoring** (§2.8).
+- [x] **Pre-submission review corrections + Mamba B=128/256 re-measure** (§2.9).
+- [ ] Self-quantized 4-bit H1 with the Mamba mixer protected (separate phase). Dialectal Arabic (needs human review; skipped).

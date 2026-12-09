@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this benchmark suite, profiler, or dataset, please cite it as below."
-title: "Hardware, Energy, and Quantization Crossover in Parallel Hybrid State-Space Models: An Empirical Study on the Falcon 7B Triad"
+title: "Where Does the Hybrid Pay Off? Single-Stream, Batched, and Arabic Inference Efficiency of Falcon3-7B, Falcon3-Mamba-7B, and Falcon-H1-7B on One NVIDIA L4"
 authors:
   - family-names: Ibrahim
     given-names: Harith
@@ -8,6 +8,7 @@ authors:
 repository-code: "https://github.com/HarithSami/falcon-hybrid-crossover-benchmark"
 license: Apache-2.0
 date-released: "2026-11-01"
+version: "2.0"
 keywords:
   - large-language-models
   - state-space-models
@@ -20,3 +21,5 @@ keywords:
   - nvml
   - roofline
   - quantization
+  - batched-serving
+  - arabic

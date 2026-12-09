@@ -71,7 +71,7 @@
       "mbu_pct": 82.02,
       "mbu_pct_std": 0.15,
       "achieved_tflops": 0.25,
-      "mfu_pct": 0.2
+      "mfu_pct": 0.21
     },
     {
       "timestamp": "2026-10-31T20:35:32.004732",
@@ -143,8 +143,8 @@
       "achieved_mem_bw_gbps_std": 0.3,
       "mbu_pct": 80.36,
       "mbu_pct_std": 0.1,
-      "achieved_tflops": 0.24,
-      "mfu_pct": 0.2
+      "achieved_tflops": 0.25,
+      "mfu_pct": 0.21
     },
     {
       "timestamp": "2026-10-31T20:36:26.617238",
@@ -216,8 +216,8 @@
       "achieved_mem_bw_gbps_std": 0.15,
       "mbu_pct": 78.48,
       "mbu_pct_std": 0.05,
-      "achieved_tflops": 0.24,
-      "mfu_pct": 0.19
+      "achieved_tflops": 0.25,
+      "mfu_pct": 0.21
     },
     {
       "timestamp": "2026-10-31T20:37:39.084075",
@@ -289,8 +289,8 @@
       "achieved_mem_bw_gbps_std": 0.48,
       "mbu_pct": 75.01,
       "mbu_pct_std": 0.16,
-      "achieved_tflops": 0.23,
-      "mfu_pct": 0.19
+      "achieved_tflops": 0.25,
+      "mfu_pct": 0.21
     },
     {
       "timestamp": "2026-10-31T20:39:30.997033",
@@ -362,8 +362,8 @@
       "achieved_mem_bw_gbps_std": 0.67,
       "mbu_pct": 66.63,
       "mbu_pct_std": 0.22,
-      "achieved_tflops": 0.2,
-      "mfu_pct": 0.17
+      "achieved_tflops": 0.24,
+      "mfu_pct": 0.2
     },
     {
       "timestamp": "2026-10-31T20:41:46.208385",
@@ -795,10 +795,10 @@
       "status": "ok",
       "eval_passages_n": 24,
       "engine": "hf_eager",
-      "achieved_mem_bw_gbps": 138.25,
-      "achieved_hbm_bw_gbps": 138.25,
+      "achieved_mem_bw_gbps": 138.02,
+      "achieved_hbm_bw_gbps": 138.02,
       "achieved_mem_bw_gbps_std": 0.77,
-      "mbu_pct": 46.08,
+      "mbu_pct": 46.01,
       "mbu_pct_std": 0.26,
       "achieved_tflops": 0.14,
       "mfu_pct": 0.11
@@ -868,10 +868,10 @@
       "status": "ok",
       "eval_passages_n": 24,
       "engine": "hf_eager",
-      "achieved_mem_bw_gbps": 140.12,
-      "achieved_hbm_bw_gbps": 140.12,
-      "achieved_mem_bw_gbps_std": 1.24,
-      "mbu_pct": 46.71,
+      "achieved_mem_bw_gbps": 139.26,
+      "achieved_hbm_bw_gbps": 139.26,
+      "achieved_mem_bw_gbps_std": 1.23,
+      "mbu_pct": 46.42,
       "mbu_pct_std": 0.41,
       "achieved_tflops": 0.14,
       "mfu_pct": 0.12
@@ -941,12 +941,12 @@
       "status": "ok",
       "eval_passages_n": 24,
       "engine": "hf_eager",
-      "achieved_mem_bw_gbps": 142.58,
-      "achieved_hbm_bw_gbps": 142.58,
-      "achieved_mem_bw_gbps_std": 0.78,
-      "mbu_pct": 47.53,
+      "achieved_mem_bw_gbps": 140.87,
+      "achieved_hbm_bw_gbps": 140.87,
+      "achieved_mem_bw_gbps_std": 0.77,
+      "mbu_pct": 46.96,
       "mbu_pct_std": 0.26,
-      "achieved_tflops": 0.14,
+      "achieved_tflops": 0.15,
       "mfu_pct": 0.12
     },
     {
@@ -1014,13 +1014,13 @@
       "status": "ok",
       "eval_passages_n": 24,
       "engine": "hf_eager",
-      "achieved_mem_bw_gbps": 143.54,
-      "achieved_hbm_bw_gbps": 143.54,
-      "achieved_mem_bw_gbps_std": 0.48,
-      "mbu_pct": 47.85,
+      "achieved_mem_bw_gbps": 140.2,
+      "achieved_hbm_bw_gbps": 140.2,
+      "achieved_mem_bw_gbps_std": 0.47,
+      "mbu_pct": 46.73,
       "mbu_pct_std": 0.16,
-      "achieved_tflops": 0.14,
-      "mfu_pct": 0.12
+      "achieved_tflops": 0.16,
+      "mfu_pct": 0.13
     },
     {
       "timestamp": "2026-10-31T20:58:05.629772",
@@ -1087,13 +1087,13 @@
       "status": "ok",
       "eval_passages_n": 24,
       "engine": "hf_eager",
-      "achieved_mem_bw_gbps": 151.32,
-      "achieved_hbm_bw_gbps": 151.32,
-      "achieved_mem_bw_gbps_std": 1.17,
-      "mbu_pct": 50.44,
-      "mbu_pct_std": 0.39,
-      "achieved_tflops": 0.15,
-      "mfu_pct": 0.12
+      "achieved_mem_bw_gbps": 144.63,
+      "achieved_hbm_bw_gbps": 144.63,
+      "achieved_mem_bw_gbps_std": 1.12,
+      "mbu_pct": 48.21,
+      "mbu_pct_std": 0.37,
+      "achieved_tflops": 0.18,
+      "mfu_pct": 0.15
     }
   ],
   "vllm_cudagraph": [
@@ -1126,8 +1126,8 @@
       "joules_per_token_total_std": 0.0631,
       "joules_per_token_dynamic": 3.1426,
       "joules_per_token_dynamic_std": 0.0623,
-      "achieved_tflops": 0.26,
-      "mfu_pct": 0.22,
+      "achieved_tflops": 0.265,
+      "mfu_pct": 0.219,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 262.76,
       "achieved_hbm_bw_gbps": 262.76,
@@ -1146,7 +1146,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.22
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -1177,8 +1178,8 @@
       "joules_per_token_total_std": 0.0167,
       "joules_per_token_dynamic": 3.1974,
       "joules_per_token_dynamic_std": 0.0161,
-      "achieved_tflops": 0.26,
-      "mfu_pct": 0.22,
+      "achieved_tflops": 0.271,
+      "mfu_pct": 0.224,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 262.82,
       "achieved_hbm_bw_gbps": 262.82,
@@ -1197,7 +1198,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.22
     },
     {
       "arch_label": "Pure Transformer (7B)",
@@ -1228,8 +1230,8 @@
       "joules_per_token_total_std": 0.011,
       "joules_per_token_dynamic": 3.3549,
       "joules_per_token_dynamic_std": 0.0103,
-      "achieved_tflops": 0.26,
-      "mfu_pct": 0.22,
+      "achieved_tflops": 0.294,
+      "mfu_pct": 0.243,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 262.46,
       "achieved_hbm_bw_gbps": 262.46,
@@ -1248,7 +1250,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.22
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1279,8 +1282,8 @@
       "joules_per_token_total_std": 0.062,
       "joules_per_token_dynamic": 2.0887,
       "joules_per_token_dynamic_std": 0.0565,
-      "achieved_tflops": 0.25,
-      "mfu_pct": 0.21,
+      "achieved_tflops": 0.251,
+      "mfu_pct": 0.208,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 252.25,
       "achieved_hbm_bw_gbps": 252.25,
@@ -1299,7 +1302,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1330,8 +1334,8 @@
       "joules_per_token_total_std": 0.0121,
       "joules_per_token_dynamic": 2.1054,
       "joules_per_token_dynamic_std": 0.0136,
-      "achieved_tflops": 0.25,
-      "mfu_pct": 0.21,
+      "achieved_tflops": 0.252,
+      "mfu_pct": 0.208,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 252.77,
       "achieved_hbm_bw_gbps": 252.77,
@@ -1350,7 +1354,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21
     },
     {
       "arch_label": "Pure SSM / Mamba (7B)",
@@ -1381,8 +1386,8 @@
       "joules_per_token_total_std": 0.0124,
       "joules_per_token_dynamic": 2.1032,
       "joules_per_token_dynamic_std": 0.0124,
-      "achieved_tflops": 0.25,
-      "mfu_pct": 0.21,
+      "achieved_tflops": 0.252,
+      "mfu_pct": 0.208,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 252.45,
       "achieved_hbm_bw_gbps": 252.45,
@@ -1401,7 +1406,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1432,7 +1438,7 @@
       "joules_per_token_total_std": 0.0888,
       "joules_per_token_dynamic": 2.164,
       "joules_per_token_dynamic_std": 0.0875,
-      "achieved_tflops": 0.25,
+      "achieved_tflops": 0.254,
       "mfu_pct": 0.21,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 254.53,
@@ -1452,7 +1458,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1483,8 +1490,8 @@
       "joules_per_token_total_std": 0.0098,
       "joules_per_token_dynamic": 2.2388,
       "joules_per_token_dynamic_std": 0.0068,
-      "achieved_tflops": 0.25,
-      "mfu_pct": 0.21,
+      "achieved_tflops": 0.259,
+      "mfu_pct": 0.214,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 253.19,
       "achieved_hbm_bw_gbps": 253.19,
@@ -1503,7 +1510,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -1534,8 +1542,8 @@
       "joules_per_token_total_std": 0.0192,
       "joules_per_token_dynamic": 2.262,
       "joules_per_token_dynamic_std": 0.0164,
-      "achieved_tflops": 0.25,
-      "mfu_pct": 0.21,
+      "achieved_tflops": 0.281,
+      "mfu_pct": 0.232,
       "mfu_pct_std": 0.0,
       "achieved_mem_bw_gbps": 253.39,
       "achieved_hbm_bw_gbps": 253.39,
@@ -1554,7 +1562,8 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21
     }
   ]
 }

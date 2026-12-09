@@ -79,6 +79,7 @@ class ArchitectureProfile:
     num_kv_heads: int
     head_dim: int
     ssm_state_bytes: int  # Fixed O(1) recurrent state footprint in bytes
+    num_q_heads: int = 0  # query heads; attention-score FLOPs scale with these, not KV heads
 
     def analytical_kv_cache_bytes(self, seq_len: int, batch_size: int = 1, kv_dtype_bytes: int = 2) -> int:
         """Exact analytical KV cache footprint in bytes at sequence length `seq_len`."""
@@ -113,6 +114,7 @@ def build_architecture_profile(
     if "mamba" in model_type and "h1" not in model_type and "hybrid" not in model_type:
         arch_type = "mamba"
         num_kv_heads = 0
+        num_attn_heads = 0
         ssm_d_state = int(getattr(hf_config, "state_size", getattr(hf_config, "ssm_state_size", 16)))
         ssm_expand = int(getattr(hf_config, "expand", 2))
         conv_kernel = int(getattr(hf_config, "conv_kernel", 4))
@@ -139,6 +141,7 @@ def build_architecture_profile(
         num_kv_heads=num_kv_heads,
         head_dim=head_dim,
         ssm_state_bytes=ssm_state_bytes,
+        num_q_heads=num_attn_heads,
     )
 
 
@@ -301,7 +304,9 @@ class VLLMEnergyMFUProfiler:
 
         # --- Roofline FLOPs per token & MFU (%) ---
         avg_seq_len = context_length + (decode_tokens // 2)
-        attn_flops_per_tok = 4.0 * arch.num_layers * arch.num_kv_heads * arch.head_dim * avg_seq_len
+        # QK^T and AV: 2 matmuls x 2 FLOPs/MAC per query head (GQA shares K/V, not the work).
+        q_heads = arch.num_q_heads or arch.num_kv_heads
+        attn_flops_per_tok = 4.0 * arch.num_layers * q_heads * arch.head_dim * avg_seq_len
         flops_per_tok = (2.0 * arch.num_params) + attn_flops_per_tok
         achieved_tflops = (flops_per_tok * tps) / 1e12
         mfu_pct = (achieved_tflops / self.gpu_spec.peak_bf16_tflops) * 100.0

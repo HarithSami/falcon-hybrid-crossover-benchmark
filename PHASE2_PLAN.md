@@ -1,6 +1,6 @@
 # Phase 2 Plan: Batched Serving & Content-Matched Arabic Energy
 
-**Status:** E0-E2 done and independently reviewed (2026-12-05); E2b decode re-measure done; E3 done (log §2.6). Phase 2a complete; E4 (FP8, profiler control) remains. Results: [research_findings_log.md §2.3-2.4](research_findings_log.md) · **Hardware:** same NVIDIA L4 (24 GB) on Modal · **Builds on:** `results/benchmark_vllm_mfu.json`, [research_findings_log.md §2.2](research_findings_log.md)
+**Status (2026-12-05):** E0-E4 done. E0-E2 independently reviewed; E2b decode re-measure; E3 content-matched EN/AR (log §2.6); E4 online FP8 + eager profiler control (log §2.7). Headline points repeated in a second container; MFU query-head bug fixed. Results: [research_findings_log.md §2.3-2.7](research_findings_log.md), [results/RESULTS.md §3b](results/RESULTS.md) · **Hardware:** same NVIDIA L4 (24 GB) on Modal · **Builds on:** `results/benchmark_vllm_mfu.json`, [research_findings_log.md §2.2](research_findings_log.md)
 
 ## Why
 
@@ -48,15 +48,16 @@ Results are reported as found, whether or not they match.
   - **Utilization:** MBU/MFU via `compute_report(batch_size=B)`, which is already supported.
 - **Validity check:** ~~preemption counter~~. E1 showed vLLM v1 queues over-capacity requests instead of preempting them, so the counter stays 0. Instead, include one B just above each model's E1 capacity and confirm aggregate tok/s saturates there; report only B <= floor(capacity) in the efficiency curves.
 - **Engine settings:** hold `max_num_batched_tokens` fixed across contexts (E1 showed it shrinks the KV pool as `max_model_len` grows). Use `max_num_seqs <= 58` for H1 at 16K.
-- Also fixes the Table 1 TODO. Do 3 warmup generations at each new context before timing (Phase 1 did one 128-token warmup), then re-check H1 TTFT at 512 and 4096.
+- Also fixes the Table 1 TODO. Do 3 warmup generations at each new context before timing (Phase 1 did one 128-token warmup), then re-check H1 TTFT at 512 and 4096. (Done 2026-12-06 with the Phase 1 function and per-trial logging instead: trial 1 is the cold-shape spike; log §2.8.)
 
 ### E2b: Fixes from the independent review (2026-12-05), before publishing
-- [x] **Re-measure decode by differencing decode lengths** (done 2026-12-05, log §2.5; Mamba 8K B=128/256 job did not complete) (run `max_tokens` = 128 and 64 on the same prompts; decode rate = extra tokens / extra time). This cancels prefill and the piggybacked decode during prefill. Required before quoting Mamba at B >= 32. Same GPU cost as E2.
-- [ ] **Report end-to-end J/request next to decode-only** everywhere (done in log §2.4 and the plot; still needed in RESULTS.md and the paper).
+- [x] **Re-measure decode by differencing decode lengths** (done 2026-12-05, log §2.5; Mamba 8K B=128/256 re-run as separate jobs, `e2b_followup.json`) (run `max_tokens` = 128 and 64 on the same prompts; decode rate = extra tokens / extra time). This cancels prefill and the piggybacked decode during prefill. Required before quoting Mamba at B >= 32. Same GPU cost as E2.
+- [x] **Report end-to-end J/request next to decode-only** everywhere (log §2.4, plot, RESULTS.md §3b, paper Table phase2).
 - [x] fit+1 points added in E2b: capacity confirmed exactly (Falcon3 2K fits 23, not 22).
-- [ ] Repeat the headline points (H1 8K B=10, Falcon3 8K B=5) in a second container to estimate board-to-board variance.
-- [ ] Optional: throughput-vs-TPOT Pareto plot; capacity sensitivity at `gpu_memory_utilization` 0.90/0.94 and a fixed `max_num_batched_tokens`.
-- [ ] Fix MFU attention FLOPs to use query heads, not KV heads (`src/vllm_energy_mfu_profiler.py:304`; also affects Phase 1's small MFU numbers).
+- [x] Repeat the headline points (H1 8K B=10, Falcon3 8K B=5) in a second container: within 0.4–1.6% (log §2.7).
+- [x] Optional, done 2026-12-06 (log §2.8): throughput-vs-TPOT plot; capacity sensitivity at `gpu_memory_utilization` 0.90/0.94 (`max_num_batched_tokens` fixed at `max_model_len`).
+- [x] Phase 2b (2026-12-06, log §2.8): H1 TTFT re-run with per-trial values; TII official GPTQ/AWQ 4-bit (Falcon3 only, H1 GPTQ not servable on vLLM 0.32); LLM-judge summary quality on E3 documents.
+- [x] Fix MFU attention FLOPs to use query heads, not KV heads; stored MFU recomputed (`src/recompute_mfu.py`).
 - E3 data rule: FLORES+ text must not be redistributed publicly. Commit only sentence IDs, character counts and token counts, and rebuild prompts at run time with the HF token.
 
 ### E3: Content-matched EN/AR prompt set ✅ done (H1 3.0x lower J/doc than Falcon3-7B on ~16K-char Arabic docs)
@@ -68,17 +69,17 @@ Results are reported as found, whether or not they match.
   - Record prefill J per 1K input chars, decode J per generated char (decode energy / characters actually produced), and documents per GPU.
 - Report token-matched (E2) and content-matched (E3) side by side. They answer different questions: architecture-fair vs. deployment-fair.
 
-### E4 (Phase 2b, after the write-up): stretch items
+### E4 (Phase 2b): stretch items — done 2026-12-05, see log §2.7 (online FP8 via `quantization_config.ignore` instead of llm-compressor; profiler trace instead of torch.compile)
 - **FP8 with the Mamba branch protected:** L4 (Ada) supports FP8 W8A8. vLLM's online `quantization="fp8"` would also quantize the Mamba linear layers, so this needs a pre-quantized checkpoint built with llm-compressor and `ignore=["re:.*mamba.*", "lm_head"]`. Compare uniform FP8, protected FP8 and BF16 on the Phase 1 KL/PPL suite plus E2 throughput.
 - **Overhead attribution control:** a `torch.profiler` trace of HF-eager H1 decode (launch-gap share), and/or `torch.compile(mode="reduce-overhead")` on the same stack. This closes the softened causal claim in the paper's Section 6.
 
 ## Deliverables
 
-- [ ] `src/modal_vllm_batching.py` (E0–E2), forked from `src/modal_vllm_benchmark.py`, which keeps the profiler and trace export
-- [ ] `src/build_parallel_prompt_set.py` + `data/parallel_prompts/` (E3)
-- [ ] `results/benchmark_vllm_capacity.json`, `results/benchmark_vllm_batching.json`, `results/benchmark_vllm_arabic.json`, raw 50 Hz traces for trial 0
-- [ ] Plots: tok/s vs. B, J/token vs. B (one panel per context), capacity bar chart, EN vs. AR J/char
-- [ ] `results/RESULTS.md` Phase 2 section; short addendum or v2 of the paper; HF dataset update
+- [x] `src/modal_vllm_batching.py` (E0–E4b, summaries, judge), forked from `src/modal_vllm_benchmark.py`, which keeps the profiler and trace export
+- [x] `src/build_parallel_prompt_set.py` + `data/parallel_prompts/` (E3)
+- [x] Results under `results/phase2/` (names differ from this plan: `e1_capacity.json`, `e2*_*.json`, `e3_content_matched.json`, `e4*.json`, `e3b_summary_scores.json`), raw 50 Hz traces in `e2_batching_traces.json`
+- [x] Plots: tok/s vs. B, J/token vs. B (one panel per context), capacity bar chart, EN vs. AR J/char
+- [x] `results/RESULTS.md` Phase 2 section; paper Phase 2 section. [ ] HF dataset update (after review)
 - [ ] Follow-up comment on [HF Discussion #4](https://huggingface.co/tiiuae/Falcon-H1-7B-Instruct/discussions/4) with the batching and Arabic results (answers the batching question to the TII team and closes the loop with usmanbilytica)
 
 ## Order and budget

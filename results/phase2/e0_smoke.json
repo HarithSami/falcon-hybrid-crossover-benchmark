@@ -30,7 +30,7 @@
       "achieved_mem_bw_gbps": 253.74,
       "mbu_pct": 84.58,
       "mbu_pct_std": 0.2687,
-      "mfu_pct": 0.21,
+      "mfu_pct": 0.214,
       "analytical_persistent_state_mb": 155.0,
       "preemptions": 0.0,
       "environment": {
@@ -44,7 +44,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 0.21,
+      "achieved_tflops": 0.259
     },
     {
       "arch_label": "Parallel Hybrid (7B)",
@@ -76,7 +78,7 @@
       "achieved_mem_bw_gbps": 247.09,
       "mbu_pct": 82.365,
       "mbu_pct_std": 0.8839,
-      "mfu_pct": 1.46,
+      "mfu_pct": 1.508,
       "analytical_persistent_state_mb": 1240.2,
       "preemptions": 0.0,
       "environment": {
@@ -90,7 +92,9 @@
         "memory_type": "GDDR6",
         "peak_mem_bw_gbps": 300.0,
         "peak_bf16_tflops": 121.0
-      }
+      },
+      "mfu_pct_pre_fix": 1.46,
+      "achieved_tflops": 1.824
     }
   ],
   "raw_traces": [

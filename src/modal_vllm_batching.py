@@ -69,6 +69,8 @@ vllm_image = (
     )
     .add_local_file("src/build_parallel_prompt_set.py", remote_path="/root/build_parallel_prompt_set.py")
     .add_local_file("data/parallel_prompts/manifest.json", remote_path="/root/parallel_manifest.json")
+    # E4 reads EVAL_QUALITY_CORPUS from here with ast (the module itself is never imported)
+    .add_local_file("src/modal_benchmark.py", remote_path="/root/phase1_benchmark_src.py")
 )
 
 app = modal.App(APP_NAME, image=vllm_image, secrets=[hf_secret])
@@ -135,17 +137,21 @@ def _model_revision(model_id: str, hf_config) -> str:
     return rev
 
 
-def _build_llm(model_id: str, max_model_len: int, max_num_seqs: int):
+def _build_llm(model_id: str, max_model_len: int, max_num_seqs: int, quant: dict[str, Any] | None = None,
+               gpu_mem_util: float | None = None):
     from vllm import LLM
 
+    quant = dict(quant or {})
+    model_id = quant.pop("model", model_id)  # pre-quantized checkpoint (E4b)
     kwargs: dict[str, Any] = {
+        **quant,
         "model": model_id,
         "trust_remote_code": True,
         "dtype": "bfloat16",
         "max_model_len": max_model_len,
         "max_num_seqs": max_num_seqs,
         "max_num_batched_tokens": max_model_len,
-        "gpu_memory_utilization": GPU_MEM_UTIL,
+        "gpu_memory_utilization": gpu_mem_util or GPU_MEM_UTIL,
         "enforce_eager": False,
         "enable_prefix_caching": False,
         "disable_log_stats": False,
@@ -191,7 +197,8 @@ class _LogCapture:
 # memory can never leak into the next probe (or its retry).
 @app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=3600,
               single_use_containers=True)
-def run_capacity_probe(arch_label: str, model_id: str, ctx_len: int, max_num_seqs: int = 64) -> dict[str, Any]:
+def run_capacity_probe(arch_label: str, model_id: str, ctx_len: int, max_num_seqs: int = 64,
+                       gpu_mem_util: float = GPU_MEM_UTIL) -> dict[str, Any]:
     # Engine core in-process, and the tee installed before vLLM is imported.
     os.environ["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
     cap = _LogCapture()
@@ -220,11 +227,11 @@ def run_capacity_probe(arch_label: str, model_id: str, ctx_len: int, max_num_seq
         "context_length": ctx_len,
         "max_model_len": max_model_len,
         "max_num_seqs": max_num_seqs,
-        "gpu_memory_utilization": GPU_MEM_UTIL,
+        "gpu_memory_utilization": gpu_mem_util,
     }
     t0 = time.perf_counter()
     try:
-        llm = _build_llm(model_id, max_model_len, max_num_seqs)
+        llm = _build_llm(model_id, max_model_len, max_num_seqs, gpu_mem_util=gpu_mem_util)
     except Exception as e:  # record OOM / config errors as data
         err = f"{type(e).__name__}: {e}"[:2000]
         m = re.search(r"available Mamba cache blocks \((\d+)\)", err)
@@ -665,6 +672,325 @@ def run_decode_diff(
 
 
 # ---------------------------------------------------------------------------
+# E4: online FP8 (W8A8 per-tensor) -- uniform vs. Mamba mixer kept in BF16
+# ---------------------------------------------------------------------------
+FP8_VARIANTS: dict[str, dict[str, Any] | None] = {
+    "bf16": None,
+    "fp8": {"quantization": "fp8_per_tensor"},
+    # First attempt; vLLM's Falcon-H1 has no "mamba" in its layer names, so this ignore
+    # pattern matches nothing and the run is effectively a repeat of "fp8". Kept for provenance.
+    "fp8_keep_mamba": {"quantization": "fp8_per_tensor",
+                       "quantization_config": {"linear": "fp8_per_tensor", "ignore": ["*mamba*"]}},
+    # Attention + MLP linears in FP8; Mamba-2 mixer linears (model.layers.{i}.mixer.in_proj /
+    # out_proj in vLLM's falcon_h1.py) stay BF16.
+    "fp8_keep_ssm": {"quantization": "fp8_per_tensor",
+                     "quantization_config": {"linear": "fp8_per_tensor", "ignore": ["*.mixer.*"]}},
+    # E4b: TII's official pre-quantized 4-bit checkpoints (all linears incl. Mamba; group 128).
+    # The model id is per checkpoint, so these entries carry it; vLLM picks the kernel.
+    "gptq_int4": {"model": "{base}-GPTQ-Int4"},
+    "awq_int4": {"model": "{base}-AWQ"},
+    # The H1 GPTQ checkpoint's config.json declares max_position_embeddings=8192 while the
+    # base model declares 262144 (same rope_theta=1e11), so an 8K run (8192+192) is refused.
+    # Restore the base model's value; nothing else in the config differs in a way that matters here.
+    "gptq_int4_h1ctx": {"model": "{base}-GPTQ-Int4", "hf_overrides": {"max_position_embeddings": 262144}},
+}
+
+
+def _load_quality_corpus() -> list[str]:
+    import ast
+
+    src = Path("/root/phase1_benchmark_src.py").read_text(encoding="utf-8")
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "EVAL_QUALITY_CORPUS":
+            return ast.literal_eval(node.value)
+    raise RuntimeError("EVAL_QUALITY_CORPUS not found")
+
+
+@app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=4 * 3600,
+              single_use_containers=True)
+def run_fp8(arch_label: str, model_id: str, variant: str, ctx_len: int, max_num_seqs: int,
+            num_trials: int, tag: str, b_cap_limit: int = 64,
+            short_tokens: int = 64, long_tokens: int = 128) -> dict[str, Any]:
+    """One engine per (model, variant): weight footprint, KV/state capacity at ctx_len,
+    quantized-layer census, perplexity on the Phase 1 24-passage corpus (vLLM
+    prompt_logprobs, same tokenization), and decode-length-differenced throughput
+    and J/token at B=1 and B=min(capacity, b_cap_limit)."""
+    os.environ["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"  # in-process engine: logs + apply_model
+    _LogCapture.KEYS = ("Maximum concurrency", "KV cache size", "Mamba cache blocks",
+                        "Model loading took", "uantiz")
+    cap = _LogCapture()
+    import gc
+    import math as _m
+    import re
+    import sys
+
+    sys.path.insert(0, "/root")
+    import torch
+    from transformers import AutoConfig, AutoTokenizer
+    from vllm import SamplingParams
+    from vllm_energy_mfu_profiler import VLLMEnergyMFUProfiler
+
+    try:
+        volume.reload()
+    except Exception:
+        pass
+    row: dict[str, Any] = {"arch_label": arch_label, "model_id": model_id, "variant": variant,
+                           "context_length": ctx_len, "max_num_seqs": max_num_seqs,
+                           "quant_kwargs": FP8_VARIANTS[variant]}
+    profiler = VLLMEnergyMFUProfiler(device_index=0, poll_interval_s=0.02)
+    idle_w = profiler.calibrate_idle_floor(duration_s=2.5)
+    hf_config = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
+    row["environment"] = _env_metadata(profiler, _model_revision(model_id, hf_config))
+    max_model_len = ctx_len + long_tokens + 64
+    try:
+        q = dict(FP8_VARIANTS[variant] or {})
+        if "model" in q:
+            q["model"] = q["model"].format(base=model_id)
+            row["checkpoint"] = q["model"]
+        llm = _build_llm(model_id, max_model_len, max_num_seqs, q)
+    except Exception as e:
+        err = f"{type(e).__name__}: {e}"[:3000]
+        m = re.search(r"available Mamba cache blocks \((\d+)\)", err)
+        row.update({"status": "retry" if m else "init_failed", "error": err, "log_lines": cap.lines})
+        if m:
+            row["retry_max_num_seqs"] = int(m.group(1))
+        return row
+
+    # --- capacity + weights from the engine log ---
+    for line in cap.lines:
+        if (mm := re.search(r"[Mm]aximum concurrency for ([\d,]+) tokens per request:\s*([\d.]+)", line)):
+            row["reported_max_concurrency"] = float(mm.group(2))
+        if (mm := re.search(r"KV cache size:\s*([\d,]+)\s*tokens", line)):
+            row["reported_kv_cache_tokens"] = int(mm.group(1).replace(",", ""))
+        if (mm := re.search(r"Model loading took\s*([\d.]+)\s*Gi?B", line)):
+            row["model_loading_gib"] = float(mm.group(1))
+    row["log_lines"] = cap.lines[-40:]
+
+    # --- census: parameter bytes by dtype, and whether any Mamba weight is FP8 ---
+    def census(model):
+        by_dtype: dict[str, int] = {}
+        fp8_mamba, fp8_other, bf16_linear_mamba = 0, 0, 0
+        for name, p in model.named_parameters():
+            d = str(p.dtype).replace("torch.", "")
+            by_dtype[d] = by_dtype.get(d, 0) + p.numel() * p.element_size()
+            if "float8" in d:
+                if "mamba" in name or "mixer" in name:
+                    fp8_mamba += 1
+                else:
+                    fp8_other += 1
+            elif ("mamba" in name) and name.endswith("proj.weight"):
+                bf16_linear_mamba += 1
+        return {"param_mib_by_dtype": {k: round(v / 2**20, 1) for k, v in by_dtype.items()},
+                "fp8_params_in_mamba": fp8_mamba, "fp8_params_elsewhere": fp8_other,
+                "bf16_mamba_proj_weights": bf16_linear_mamba}
+
+    try:
+        row["census"] = llm.apply_model(census)[0]
+    except Exception as e:
+        row["census"] = {"error": f"{type(e).__name__}: {e}"[:500]}
+
+    # --- perplexity (Phase 1 recipe: truncation 1024, token-weighted mean NLL) ---
+    # Base-model tokenizer for every variant, so PPL is scored on identical token ids.
+    tok = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+    ids = [tok(p, truncation=True, max_length=1024)["input_ids"] for p in _load_quality_corpus()]
+    ids = [x for x in ids if len(x) >= 2]
+    outs = llm.generate([{"prompt_token_ids": x} for x in ids],
+                        SamplingParams(max_tokens=1, prompt_logprobs=1, temperature=0.0), use_tqdm=False)
+    total_nll, total_n, passage_nlls = 0.0, 0, []
+    for x, o in zip(ids, outs):
+        lps = o.prompt_logprobs
+        nll = -sum(lps[i][x[i]].logprob for i in range(1, len(x)))
+        total_nll += nll
+        total_n += len(x) - 1
+        passage_nlls.append(nll / (len(x) - 1))
+    row.update({"eval_tokens": total_n, "eval_ppl": round(_m.exp(total_nll / total_n), 4),
+                "passage_nlls": [round(v, 5) for v in passage_nlls]})
+    print(f"[fp8] {model_id} {variant}: ppl={row['eval_ppl']} cap={row.get('reported_max_concurrency')} "
+          f"load={row.get('model_loading_gib')} GiB census={row['census']}")
+
+    # --- decode-length differencing (same method as E2b) ---
+    wp = SamplingParams(temperature=0.0, max_tokens=8, ignore_eos=True)
+    for w in range(3):
+        _ = llm.generate([{"prompt_token_ids": [100 + ((i * 3 + w) % 8000) for i in range(ctx_len)]}], wp,
+                         use_tqdm=False)
+    torch.cuda.synchronize()
+
+    def timed(prompts, n_tok):
+        sp = SamplingParams(temperature=0.0, max_tokens=n_tok, min_tokens=n_tok, ignore_eos=True)
+        torch.cuda.synchronize()
+        profiler.start()
+        o = llm.generate(prompts, sp, use_tqdm=False)
+        torch.cuda.synchronize()
+        raw = profiler.stop_raw()
+        assert all(len(r.outputs[0].token_ids) == n_tok for r in o)
+        return raw
+
+    capf = row.get("reported_max_concurrency") or 1.0
+    b_cap = max(1, min(int(_m.floor(capf)), max_num_seqs, b_cap_limit))
+    dn = long_tokens - short_tokens
+    points = []
+    for B in sorted({1, b_cap}):
+        acc: dict[str, list[float]] = {k: [] for k in ("tps", "j", "w", "e2e_j")}
+        for trial in range(num_trials):
+            prompts = _synthetic_prompts(ctx_len, B, trial, "decode")
+            if trial % 2 == 0:
+                rs, rl = timed(prompts, short_tokens), timed(prompts, long_tokens)
+            else:
+                rl, rs = timed(prompts, long_tokens), timed(prompts, short_tokens)
+            dt = max(rl["duration_s"] - rs["duration_s"], 1e-4)
+            de = rl["total_joules"] - rs["total_joules"]
+            acc["tps"].append(B * dn / dt)
+            acc["j"].append(de / (B * dn))
+            acc["w"].append(de / dt)
+            acc["e2e_j"].append(rl["total_joules"] / (B * long_tokens))
+        ms = {k: _mean_std(v, 4) for k, v in acc.items()}
+        points.append({"batch_size": B, "decode_tok_per_s": ms["tps"][0], "decode_tok_per_s_std": ms["tps"][1],
+                       "decode_joules_per_token": ms["j"][0], "decode_joules_per_token_std": ms["j"][1],
+                       "decode_mean_watts": ms["w"][0], "e2e_joules_per_gen_token": ms["e2e_j"][0],
+                       "e2e_joules_per_gen_token_std": ms["e2e_j"][1]})
+        print(f"  [{variant} B={B}] decode={ms['tps'][0]:.1f} tok/s J/tok={ms['j'][0]:.4f} e2e={ms['e2e_j'][0]:.3f}")
+    row.update({"points": points, "num_trials": num_trials, "short_tokens": short_tokens,
+                "long_tokens": long_tokens, "idle_watts": round(idle_w, 2), "status": "ok"})
+
+    profiler.shutdown()
+    del llm
+    gc.collect()
+    torch.cuda.empty_cache()
+    try:
+        d = Path(f"{CACHE_DIR}/results/phase2")
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"e4_{tag}.json").write_text(json.dumps(row), encoding="utf-8")
+        volume.commit()
+    except Exception as e:
+        print(f"[warn] volume save failed: {e}")
+    return row
+
+
+# ---------------------------------------------------------------------------
+# E3b: summary quality. Generate natural summaries (chat template, stop at EOS),
+# then score them with an independent judge model. Summaries are derived from
+# FLORES+ text, so they stay on the private volume / results/private/ and only
+# numeric scores are published.
+# ---------------------------------------------------------------------------
+SUMMARY_MAX_TOKENS = 384
+JUDGE_MODEL = "Qwen/Qwen2.5-72B-Instruct-AWQ"
+
+
+@app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=2 * 3600,
+              single_use_containers=True)
+def run_summaries(arch_label: str, model_id: str, max_num_seqs: int = 32) -> dict[str, Any]:
+    import sys
+
+    sys.path.insert(0, "/root")
+    from transformers import AutoTokenizer
+    from vllm import SamplingParams
+    from build_parallel_prompt_set import INSTRUCTION, load_documents
+
+    try:
+        volume.reload()
+    except Exception:
+        pass
+    manifest = json.loads(Path("/root/parallel_manifest.json").read_text(encoding="utf-8"))
+    docs = load_documents(manifest, cache_dir=HF_CACHE_DIR)
+    tok = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+    prompts = []
+    for d in docs:
+        msgs = [{"role": "user", "content": d["text"] + INSTRUCTION[d["lang"]]}]
+        # tokenize=False then encode: with tokenize=True, transformers 5.x returns a dict, not ids.
+        text = tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+        prompts.append({"prompt_token_ids": tok(text, add_special_tokens=False)["input_ids"]})
+    max_len = max(len(p["prompt_token_ids"]) for p in prompts) + SUMMARY_MAX_TOKENS + 16
+    llm = _build_llm(model_id, max_len, max_num_seqs)
+    outs = llm.generate(prompts, SamplingParams(temperature=0.0, max_tokens=SUMMARY_MAX_TOKENS,
+                                                repetition_penalty=1.05), use_tqdm=False)
+    rows = []
+    for d, o in zip(docs, outs):
+        rows.append({"model_id": model_id, "group": d["group"], "doc_idx": d["doc_idx"], "lang": d["lang"],
+                     "summary": o.outputs[0].text, "n_tokens": len(o.outputs[0].token_ids),
+                     "finish_reason": o.outputs[0].finish_reason})
+    out = {"records": rows, "max_tokens": SUMMARY_MAX_TOKENS, "decoding": "greedy, repetition_penalty=1.05, chat template"}
+    d = Path(f"{CACHE_DIR}/results/private")
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"summaries_{model_id.split('/')[-1]}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    volume.commit()
+    return out
+
+
+JUDGE_PROMPT = """You are grading a summary of a document. The document and the summary are given below.
+The summary was requested in {lang_name}.
+
+Rate the summary on four criteria, each an integer from 1 (very poor) to 5 (excellent):
+- faithfulness: every statement is supported by the document; no invented or wrong facts.
+- coverage: the main points of the document are included.
+- fluency: grammatical, natural {lang_name}; no repetition loops or broken text.
+- language: 5 if the whole summary is in {lang_name}; 1 if it is mostly in another language.
+
+Reply with only a JSON object, for example:
+{{"faithfulness": 4, "coverage": 3, "fluency": 5, "language": 5}}
+
+<document>
+{document}
+</document>
+
+<summary>
+{summary}
+</summary>"""
+
+
+@app.function(gpu="A100-80GB", cpu=8.0, memory=65536, volumes={CACHE_DIR: volume}, timeout=3 * 3600,
+              single_use_containers=True)
+def run_judge(summary_files: list[str]) -> dict[str, Any]:
+    import re
+    import sys
+
+    sys.path.insert(0, "/root")
+    from transformers import AutoTokenizer
+    from vllm import LLM, SamplingParams
+    from build_parallel_prompt_set import load_documents
+
+    volume.reload()
+    manifest = json.loads(Path("/root/parallel_manifest.json").read_text(encoding="utf-8"))
+    src = {(d["group"], d["doc_idx"], d["lang"]): d["text"] for d in load_documents(manifest, cache_dir=HF_CACHE_DIR)}
+    items = []
+    for f in summary_files:
+        items += json.loads(Path(f"{CACHE_DIR}/results/private/{f}").read_text(encoding="utf-8"))["records"]
+    tok = AutoTokenizer.from_pretrained(JUDGE_MODEL)
+    names = {"ar": "Arabic", "en": "English"}
+    prompts = []
+    for it in items:
+        content = JUDGE_PROMPT.format(lang_name=names[it["lang"]], document=src[(it["group"], it["doc_idx"], it["lang"])],
+                                      summary=it["summary"].strip() or "(empty)")
+        prompts.append(tok.apply_chat_template([{"role": "user", "content": content}], add_generation_prompt=True,
+                                               tokenize=False))
+    max_len = max(len(tok(p)["input_ids"]) for p in prompts) + 128
+    llm = LLM(model=JUDGE_MODEL, max_model_len=max_len, gpu_memory_utilization=0.92, max_num_seqs=32,
+              enable_prefix_caching=True)
+    outs = llm.generate(prompts, SamplingParams(temperature=0.0, max_tokens=64), use_tqdm=False)
+    ar_re = re.compile("[؀-ۿ]")
+    lat_re = re.compile("[A-Za-z]")
+    scores = []
+    for it, o in zip(items, outs):
+        txt = o.outputs[0].text
+        m = re.search(r"\{.*?\}", txt, re.S)
+        try:
+            sc = json.loads(m.group(0)) if m else {}
+        except Exception:
+            sc = {}
+        s_text = it["summary"]
+        n_ar, n_lat = len(ar_re.findall(s_text)), len(lat_re.findall(s_text))
+        scores.append({k: it[k] for k in ("model_id", "group", "doc_idx", "lang", "n_tokens", "finish_reason")}
+                      | {"judge": {k: sc.get(k) for k in ("faithfulness", "coverage", "fluency", "language")},
+                         "judge_parse_ok": all(isinstance(sc.get(k), int) for k in ("faithfulness", "coverage", "fluency", "language")),
+                         "arabic_script_share": round(n_ar / max(n_ar + n_lat, 1), 3),
+                         "summary_chars": len(s_text)})
+    out = {"judge_model": JUDGE_MODEL, "prompt": JUDGE_PROMPT, "scores": scores}
+    d = Path(f"{CACHE_DIR}/results/phase2")
+    (d / "e3b_summary_scores.json").write_text(json.dumps(out), encoding="utf-8")
+    volume.commit()
+    return out
+
+
+# ---------------------------------------------------------------------------
 @app.local_entrypoint()
 def main(stage: str = "smoke", only: str = ""):
     """--only filters the capacity stage, e.g. --only H1-7B:16384 (substring:ctx)."""
@@ -820,6 +1146,163 @@ def main(stage: str = "smoke", only: str = ""):
         for f in failed:
             print(f"  FAILED {f['tag']}: {f['error'][:300]}")
 
+    elif stage == "followup":
+        # E2b follow-ups: (a) Mamba 8K B=128 and B=256 split into separate containers
+        # (the combined g1 job never returned); (b) headline points repeated in a fresh
+        # container to check run-to-run (container/GPU) variance.
+        cap_rows = json.loads((out_dir / "e1_capacity.json").read_text(encoding="utf-8"))
+        caps = {(r["model_id"], r["context_length"]): r for r in cap_rows if r.get("status") == "ok"}
+        triad = {mid.split("/")[-1]: (label, mid) for label, mid, _w in SEVEN_B_TRIAD}
+        jobs = []
+        lm, mm = triad["Falcon3-Mamba-7B-Instruct"]
+        for b in (128, 256):
+            jobs.append((lm, mm, 8192, [b], 3, 256, 267.0, f"Falcon3-Mamba-7B-Instruct_8192_b{b}"))
+        for name, b in (("Falcon-H1-7B-Instruct", 10), ("Falcon3-7B-Instruct", 5)):
+            label, mid = triad[name]
+            cr = caps[(mid, 8192)]
+            jobs.append((label, mid, 8192, [1, b], 5, int(cr["max_num_seqs"]),
+                         float(cr["reported_max_concurrency"]), f"{name}_8192_repeat"))
+        if only:
+            jobs = [j for j in jobs if only in j[-1]]
+        for j in jobs:
+            print(f"[followup] {j[-1]}: B={j[3]} trials={j[4]} max_num_seqs={j[5]}")
+        outs = list(run_decode_diff.starmap(jobs, return_exceptions=True))
+        records, failed = [], []
+        for job, o in zip(jobs, outs):
+            if isinstance(o, dict):
+                for r in o["records"]:
+                    r["tag"] = job[-1]
+                records.extend(o["records"])
+            else:
+                failed.append({"tag": job[-1], "error": str(o)[:2000]})
+        path = out_dir / "e2b_followup.json"
+        path.write_text(json.dumps({"records": records, "failed": failed}, indent=2), encoding="utf-8")
+        print(f"\nSaved {path} ({len(records)} points, {len(failed)} failed jobs)")
+
+    elif stage == "fp8":
+        # E4: BF16 vs online FP8 per model at 8K; H1 also with its Mamba mixers kept BF16.
+        # (Falcon3-Mamba has no non-Mamba linears to split, so it gets bf16/fp8 only.)
+        plan = {"Falcon3-7B-Instruct": ("bf16", "fp8"),
+                "Falcon-H1-7B-Instruct": ("bf16", "fp8", "fp8_keep_mamba", "fp8_keep_ssm"),
+                "Falcon3-Mamba-7B-Instruct": ("bf16", "fp8")}
+        jobs = []
+        for label, mid, _w in SEVEN_B_TRIAD:
+            name = mid.split("/")[-1]
+            for v in plan[name]:
+                jobs.append((label, mid, v, 8192, 256 if "Mamba" in name else 64, 3, f"{name}_{v}"))
+        if only:
+            jobs = [j for j in jobs if only in j[-1]]
+        for j in jobs:
+            print(f"[fp8] {j[-1]}: max_num_seqs={j[4]}")
+        rows = list(run_fp8.starmap(jobs, return_exceptions=True))
+        for i, r in enumerate(rows):
+            if isinstance(r, dict) and r.get("status") == "retry":
+                j = list(jobs[i])
+                j[4] = r["retry_max_num_seqs"]
+                print(f"[fp8] retrying {j[-1]} with max_num_seqs={j[4]}")
+                rr = run_fp8.remote(*j)
+                rr["first_init_error"] = r["error"]
+                rows[i] = rr
+        clean = [r if isinstance(r, dict) else {"tag": jobs[i][-1], "status": "exception", "error": str(r)[:2000]}
+                 for i, r in enumerate(rows)]
+        path = out_dir / ("e4_fp8.json" if not only else f"e4_fp8_{only}.json")
+        path.write_text(json.dumps(clean, indent=2), encoding="utf-8")
+        print(f"\nSaved {path}")
+        for r in clean:
+            pts = "  ".join(f"B={p['batch_size']}: {p['decode_tok_per_s']:.1f} tok/s {p['decode_joules_per_token']:.3f} J"
+                            for p in r.get("points", []))
+            print(f"{str(r.get('model_id','?')).split('/')[-1]:28s} {r.get('variant', r.get('tag')):15s} "
+                  f"{r.get('status')}  ppl={r.get('eval_ppl')} cap={r.get('reported_max_concurrency')} "
+                  f"load={r.get('model_loading_gib')}  {pts}  {str(r.get('error',''))[:200]}")
+
+    elif stage == "capsens":
+        # Capacity sensitivity: E1 repeated at gpu_memory_utilization 0.90 and 0.94.
+        mns = {(m, c): 58 if ("H1" in m and c == 16384) else 64 for _l, m, _w in SEVEN_B_TRIAD for c in (2048, 8192, 16384)}
+        args = [(label, mid, ctx, mns[(mid, ctx)], util) for label, mid, _w in SEVEN_B_TRIAD
+                if "Mamba" not in mid for ctx in (2048, 8192, 16384) for util in (0.90, 0.94)]
+        rows = list(run_capacity_probe.starmap(args, return_exceptions=True))
+        for i, r in enumerate(rows):
+            if isinstance(r, dict) and r.get("status") == "retry":
+                a = args[i]
+                rr = run_capacity_probe.remote(a[0], a[1], a[2], r["retry_max_num_seqs"], a[4])
+                rr["first_init_error"] = r["error"]
+                rows[i] = rr
+        clean = [r if isinstance(r, dict) else {"args": list(args[i]), "status": "exception", "error": str(r)[:2000]}
+                 for i, r in enumerate(rows)]
+        path = out_dir / "e1b_capacity_sensitivity.json"
+        path.write_text(json.dumps(clean, indent=2), encoding="utf-8")
+        print(f"Saved {path}")
+        for r in clean:
+            print(f"{str(r.get('model_id', '?')).split('/')[-1]:24s} ctx={r.get('context_length')} "
+                  f"util={r.get('gpu_memory_utilization')} conc={r.get('reported_max_concurrency')} {r.get('status')}")
+
+    elif stage == "int4":
+        # E4b: official TII 4-bit checkpoints at 8K, same protocol as E4 (PPL vs E4's BF16 engines).
+        jobs = [("Pure Transformer (7B)", "tiiuae/Falcon3-7B-Instruct", "gptq_int4", 8192, 64, 3, "Falcon3-7B-Instruct_gptq_int4"),
+                ("Pure Transformer (7B)", "tiiuae/Falcon3-7B-Instruct", "awq_int4", 8192, 64, 3, "Falcon3-7B-Instruct_awq_int4"),
+                ("Parallel Hybrid (7B)", "tiiuae/Falcon-H1-7B-Instruct", "gptq_int4", 8192, 64, 3, "Falcon-H1-7B-Instruct_gptq_int4")]
+        rows = list(run_fp8.starmap(jobs, return_exceptions=True))
+        for i, r in enumerate(rows):
+            if isinstance(r, dict) and r.get("status") == "retry":
+                j = list(jobs[i])
+                j[4] = r["retry_max_num_seqs"]
+                rr = run_fp8.remote(*j)
+                rr["first_init_error"] = r["error"]
+                rows[i] = rr
+        clean = [r if isinstance(r, dict) else {"tag": jobs[i][-1], "status": "exception", "error": str(r)[:2000]}
+                 for i, r in enumerate(rows)]
+        path = out_dir / "e4b_int4.json"
+        path.write_text(json.dumps(clean, indent=2), encoding="utf-8")
+        print(f"Saved {path}")
+        for r in clean:
+            pts = "  ".join(f"B={p['batch_size']}: {p['decode_tok_per_s']:.1f} tok/s {p['decode_joules_per_token']:.3f} J"
+                            for p in r.get("points", []))
+            print(f"{r.get('checkpoint', r.get('tag'))} {r.get('status')} ppl={r.get('eval_ppl')} "
+                  f"cap={r.get('reported_max_concurrency')} load={r.get('model_loading_gib')} {pts} {str(r.get('error', ''))[:300]}")
+
+    elif stage == "int4h1":
+        # Re-run only H1 GPTQ with the base model's max_position_embeddings; replace its row in e4b_int4.json.
+        tag = "Falcon-H1-7B-Instruct_gptq_int4"
+        r = run_fp8.remote("Parallel Hybrid (7B)", "tiiuae/Falcon-H1-7B-Instruct", "gptq_int4_h1ctx", 8192, 64, 3, tag)
+        if r.get("status") == "retry":
+            err = r["error"]
+            r = run_fp8.remote("Parallel Hybrid (7B)", "tiiuae/Falcon-H1-7B-Instruct", "gptq_int4_h1ctx", 8192,
+                               r["retry_max_num_seqs"], 3, tag)
+            r["first_init_error"] = err
+        path = out_dir / "e4b_int4.json"
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        for x in rows:  # keep the refused first attempt for provenance, marked as superseded
+            if x.get("checkpoint", "").endswith("Falcon-H1-7B-Instruct-GPTQ-Int4") and x.get("status") == "init_failed":
+                x["superseded_by"] = "gptq_int4_h1ctx"
+        rows = [x for x in rows if x.get("variant") != "gptq_int4_h1ctx"] + [r]
+        path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+        pts = "  ".join(f"B={p['batch_size']}: {p['decode_tok_per_s']:.1f} tok/s {p['decode_joules_per_token']:.3f} J"
+                        for p in r.get("points", []))
+        print(f"Saved {path}\n{r.get('checkpoint')} {r.get('status')} ppl={r.get('eval_ppl')} "
+              f"cap={r.get('reported_max_concurrency')} load={r.get('model_loading_gib')} {pts} {str(r.get('error', ''))[:300]}")
+
+    elif stage == "summaries":
+        # E3b step 1: natural summaries of every E3 document (private; not published).
+        outs = list(run_summaries.starmap([(l, m) for l, m, _w in SEVEN_B_TRIAD], return_exceptions=True))
+        priv = Path("results/private")
+        priv.mkdir(parents=True, exist_ok=True)
+        for (_l, m, _w), o in zip(SEVEN_B_TRIAD, outs):
+            if isinstance(o, dict):
+                (priv / f"summaries_{m.split('/')[-1]}.json").write_text(json.dumps(o, ensure_ascii=False, indent=1),
+                                                                         encoding="utf-8")
+                fr = [r["finish_reason"] for r in o["records"]]
+                print(f"{m}: {len(fr)} summaries, stopped={fr.count('stop')} length={fr.count('length')}")
+            else:
+                print(f"FAILED {m}: {str(o)[:500]}")
+
+    elif stage == "judge":
+        # E3b step 2: score all summaries with an independent judge model (scores only are saved publicly).
+        files = [f"summaries_{m.split('/')[-1]}.json" for _l, m, _w in SEVEN_B_TRIAD]
+        out = run_judge.remote(files)
+        path = out_dir / "e3b_summary_scores.json"
+        path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+        print(f"Saved {path} ({len(out['scores'])} scores)")
+
     elif stage == "mamba_ext":
         # E2 extension: Falcon3-Mamba-7B was still scaling at B=64 (max_num_seqs=64).
         # Re-run on an engine with max_num_seqs=256 (E1: 302-308 Mamba blocks at 2K/8K).
@@ -844,6 +1327,36 @@ def main(stage: str = "smoke", only: str = ""):
         print(f"\nSaved {path} ({len(records)} points, {len(failed)} failed jobs)")
         for f in failed:
             print(f"  FAILED {f['tag']}: {f['error'][:300]}")
+
+    elif stage == "mamba_long":
+        # Review fix: with max_num_batched_tokens = max_model_len, vLLM prefills about one
+        # prompt per step, so at B > short_tokens the early requests finish their short run
+        # before the last prompt is prefilled and the (long - short) difference is no longer
+        # all full-batch decode. Re-measure Mamba B=128/256 with short_tokens >= B.
+        label, mid, _w = SEVEN_B_TRIAD[1]
+        jobs = []
+        for ctx in (2048, 8192):
+            cap = 274.0 if ctx == 2048 else 267.0
+            for b in (128, 256):
+                jobs.append((label, mid, ctx, [b], 3, 256, cap, f"mamba_long_{ctx}_b{b}", 320, 448))
+        if only:
+            jobs = [j for j in jobs if only in j[7]]
+        for j in jobs:
+            print(f"[mamba_long] {j[7]}: B={j[3]} short={j[8]} long={j[9]}")
+        outs = list(run_decode_diff.starmap(jobs, return_exceptions=True))
+        records, failed = [], []
+        for job, o in zip(jobs, outs):
+            if isinstance(o, dict):
+                for r in o["records"]:
+                    r["tag"] = job[7]
+                records.extend(o["records"])
+            else:
+                failed.append({"tag": job[7], "error": str(o)[:2000]})
+        # With --only, write one file per job so separate (parallel) launches don't collide;
+        # merge them into e2c_mamba_long_decode.json afterwards.
+        path = out_dir / ("e2c_mamba_long_decode.json" if not only else f"e2c_mamba_long_decode_{only}.json")
+        path.write_text(json.dumps({"records": records, "failed": failed}, indent=2), encoding="utf-8")
+        print(f"\nSaved {path} ({len(records)} points, {len(failed)} failed jobs)")
 
     else:
         raise SystemExit(f"unknown stage '{stage}'")

@@ -34,3 +34,6 @@ tii_ml_plan.md
 *.out
 *.toc
 *.synctex.gz
+
+# Model-generated summaries of FLORES+ text (derived content; kept local, never published)
+results/private/
