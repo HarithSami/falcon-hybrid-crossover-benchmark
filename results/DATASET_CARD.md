@@ -40,6 +40,8 @@ This is the **v2 re-run dataset**, superseding earlier preliminary 2-trial runs 
 
 **Phase 2 (2026-12-05)** adds batched `vLLM` 0.32.0 serving on the same L4 under `results/phase2/`: per-model concurrent-sequence capacity at 2K/8K/16K, batch-size sweeps with decode measured by length differencing, identical FLORES+ content in Arabic and English (energy per document; no FLORES+ text is included), online FP8 with and without the Mamba mixer kept in BF16, and HF-eager `torch.profiler` decode traces. **Phase 2b (2026-12-06)** adds capacity sensitivity to the memory budget, TII's official 4-bit checkpoints, an H1 TTFT re-run with per-trial values, and LLM-judge scores for summaries of the E3 documents (scores only: the generated summaries are derived from FLORES+ and are not included). Summary in `results/RESULTS.md` §3b.
 
+**Phase 3 (2026-12-17)** adds energy per document and prompt token counts for mixed Arabic-English documents (0/25/50/75/100% Arabic sentences, same FLORES+ content) under `results/phase3/`. No FLORES+ text is included. Summary in `results/RESULTS.md` §3c.
+
 ---
 
 ## File Inventory & Descriptions
@@ -63,6 +65,8 @@ The `results/` directory contains structured JSON benchmarks, raw high-frequency
 | `results/phase2/e2c_mamba_long_decode.json` | Phase 2 E2c: Falcon3-Mamba-7B at B=128/256 (2K, 8K) re-measured with 448-vs-320-token differencing, which replaces the invalid E2b values. | JSON object `records` / `failed` |
 | `results/phase2/e2_mamba_ext.json` | Superseded: earlier Mamba B=64–256 run with prefill subtraction. Kept for the record. | JSON object `records` / `failed` |
 | `results/phase2/e3_content_matched.json` | Phase 2 E3: identical FLORES+ content in Arabic and English; energy per document, documents/hour, prompt tokens. Contains no FLORES+ text. | JSON object `records` |
+| `results/phase3/e3m_mixed_content.json` | Phase 3 E3m: mixed Arabic-English FLORES+ documents at 0/25/50/75/100% Arabic; energy per document, documents/hour, prompt tokens (n=3). Contains no FLORES+ text. | JSON object `records` / `failed` |
+| `data/parallel_prompts/mixed_token_counts.json` | Phase 3: mean prompt tokens per document at each Arabic share and layout, per Falcon tokenizer. Counts only. | JSON object `rows` |
 | `results/phase2/e4_fp8.json`, `e4_fp8_fp8_keep_ssm.json` | Phase 2 E4: online FP8 vs BF16 at 8K (weights, capacity, dtype census, perplexity, decode/end-to-end energy). | JSON list |
 | `results/phase2/e4_eager_profiler_analysis.json` (+ `traces/`) | Phase 2 E4: HF-eager `torch.profiler` decode traces (GPU busy vs idle, kernels per token). `e4_eager_profiler.json` is superseded: its in-container busy fraction (0.99) and idle (0.0) fields are wrong; use the analysis file. | JSON list; gzipped Chrome traces |
 | `results/phase2/e1b_capacity_sensitivity.json` | Phase 2b: E1 capacity probe repeated at `gpu_memory_utilization` 0.90 and 0.94 (Falcon3-7B, H1). | JSON list |
