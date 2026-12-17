@@ -1,0 +1,165 @@
+{
+ "group": "ar16k",
+ "rows": [
+  {
+   "layout": "interleaved",
+   "arabic_share": 0.0,
+   "n_docs": 12,
+   "mean_chars": 18250,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 3740.8,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 3776.2,
+    "tiiuae/Falcon-H1-7B-Instruct": 3921.2
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 3740.8,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 3776.2,
+    "tiiuae/Falcon-H1-7B-Instruct": 3921.2
+   }
+  },
+  {
+   "layout": "interleaved",
+   "arabic_share": 0.25,
+   "n_docs": 12,
+   "mean_chars": 17680,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 5890.2,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 6863.6,
+    "tiiuae/Falcon-H1-7B-Instruct": 4096.7
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 5921.7,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 6911.6,
+    "tiiuae/Falcon-H1-7B-Instruct": 4097.4
+   }
+  },
+  {
+   "layout": "interleaved",
+   "arabic_share": 0.5,
+   "n_docs": 12,
+   "mean_chars": 17159,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 8122.6,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 10090.8,
+    "tiiuae/Falcon-H1-7B-Instruct": 4279.3
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 8102.5,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 10047.0,
+    "tiiuae/Falcon-H1-7B-Instruct": 4273.6
+   }
+  },
+  {
+   "layout": "interleaved",
+   "arabic_share": 0.75,
+   "n_docs": 12,
+   "mean_chars": 16637,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 10311.6,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 13220.9,
+    "tiiuae/Falcon-H1-7B-Instruct": 4453.2
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 10283.4,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 13182.4,
+    "tiiuae/Falcon-H1-7B-Instruct": 4449.8
+   }
+  },
+  {
+   "layout": "interleaved",
+   "arabic_share": 1.0,
+   "n_docs": 12,
+   "mean_chars": 16058,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 12464.3,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 16317.8,
+    "tiiuae/Falcon-H1-7B-Instruct": 4626.0
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 12464.3,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 16317.8,
+    "tiiuae/Falcon-H1-7B-Instruct": 4626.0
+   }
+  },
+  {
+   "layout": "block",
+   "arabic_share": 0.0,
+   "n_docs": 12,
+   "mean_chars": 18250,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 3740.8,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 3776.2,
+    "tiiuae/Falcon-H1-7B-Instruct": 3921.2
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 3740.8,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 3776.2,
+    "tiiuae/Falcon-H1-7B-Instruct": 3921.2
+   }
+  },
+  {
+   "layout": "block",
+   "arabic_share": 0.25,
+   "n_docs": 12,
+   "mean_chars": 17764,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 5848.8,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 6798.2,
+    "tiiuae/Falcon-H1-7B-Instruct": 4095.9
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 5921.7,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 6911.6,
+    "tiiuae/Falcon-H1-7B-Instruct": 4097.4
+   }
+  },
+  {
+   "layout": "block",
+   "arabic_share": 0.5,
+   "n_docs": 12,
+   "mean_chars": 17170,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 8089.5,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 10011.4,
+    "tiiuae/Falcon-H1-7B-Instruct": 4276.9
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 8102.5,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 10047.0,
+    "tiiuae/Falcon-H1-7B-Instruct": 4273.6
+   }
+  },
+  {
+   "layout": "block",
+   "arabic_share": 0.75,
+   "n_docs": 12,
+   "mean_chars": 16614,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 10224.9,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 13099.9,
+    "tiiuae/Falcon-H1-7B-Instruct": 4447.4
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 10283.4,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 13182.4,
+    "tiiuae/Falcon-H1-7B-Instruct": 4449.8
+   }
+  },
+  {
+   "layout": "block",
+   "arabic_share": 1.0,
+   "n_docs": 12,
+   "mean_chars": 16058,
+   "mean_tokens": {
+    "tiiuae/Falcon3-7B-Instruct": 12464.3,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 16317.8,
+    "tiiuae/Falcon-H1-7B-Instruct": 4626.0
+   },
+   "linear_prediction": {
+    "tiiuae/Falcon3-7B-Instruct": 12464.3,
+    "tiiuae/Falcon3-Mamba-7B-Instruct": 16317.8,
+    "tiiuae/Falcon-H1-7B-Instruct": 4626.0
+   }
+  }
+ ]
+}
