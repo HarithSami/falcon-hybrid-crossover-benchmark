@@ -155,6 +155,19 @@ Protocol: synthetic token-ID prompts, all B requests submitted at once, greedy, 
 
 Not claimed: TTFT/latency under realistic arrivals (all requests are submitted at once; the TPOT plot excludes prefill stalls and queueing), dialectal Arabic, or human-validated summary quality.
 
+## 3c. Phase 3: mixed Arabic-English documents (2026-12-17, vLLM 0.32.0, same L4; not in the paper)
+`src/mixed_language_tokens.py` and `modal_vllm_batching.py --stage mixed`. The 12 `ar16k` FLORES+ documents, each sentence taken in Arabic or English so that 0/25/50/75/100% of sentences are Arabic (interleaved; the block layout changes token counts by under 1.5%). Same protocol as E3: all documents at once, 128 generated tokens, n=3. Instruction in the majority language (English at 50%).
+
+| Arabic share | Falcon3-7B tokens / J per doc | Falcon3-Mamba-7B | Falcon-H1-7B |
+|---|---|---|---|
+| 0% | 45,021 / 172.3 | 45,447 / 164.5 | 47,163 / 151.5 |
+| 25% | 70,814 / 229.7 | 82,495 / 261.4 | 49,268 / 156.0 |
+| 50% | 97,603 / 331.7 | 121,222 / 358.8 | 51,460 / 161.0 |
+| 75% | 124,015 / 432.5 | 159,035 / 459.4 | 53,559 / 165.0 |
+| 100% | 149,848 / 494.2 | 196,197 / 551.5 | 55,632 / 168.7 |
+
+Controls: the 0% and 100% rows reproduce E3 (identical token counts) with energy per document within +1.8%/+1.6% (H1), -3.7%/-1.6% (Falcon3-7B) and -4.9%/-5.9% (Falcon3-Mamba-7B), consistent with the cross-container drift in section 0. Documents per hour: H1 1,707 to 1,532; Falcon3-7B 1,502 to 522; Falcon3-Mamba-7B 1,567 to 468. Limits: sentence-level mixing, not code-switching inside a sentence; fixed decode length, so no quality measurement; one container per model.
+
 ## 4. Idle power reconciliation
 Pre-load idle floor per container: Falcon3 13.5–16.4 W; Mamba 33.4–35.4 W; H1 29.9–35.3 W (varies by container start state). Post-load idle (weights + CUDA context resident): 36.1–43.6 W in the HF containers, 44.4 W in the vLLM containers. Older documents' 16.16 W / 18.28–19.51 W values are from different containers in v1. Because the floor is container-dependent, dynamic J/tok is not compared across models.
 

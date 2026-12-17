@@ -72,6 +72,20 @@ Summary quality (LLM judge Qwen2.5-72B-Instruct-AWQ, 1-5, single judge, no human
 
 H1 leads clearly only on Arabic coverage; its Arabic faithfulness lead is within about 1.6 SE, Falcon3-7B scores higher on Arabic fluency, and 11 of H1's 32 Arabic summaries drift into English. The 384-token cap leaves ~490 Arabic characters for Falcon3-7B (about 1,800 in English) and cut off 97% of H1's Arabic summaries.
 
+### Mixed Arabic-English documents (Phase 3, not in the paper)
+
+Same FLORES+ sentences as above, but each sentence is taken in Arabic or English so that 0-100% of a ~16K-character document is Arabic (n=3, 12 documents, 128 generated tokens; interleaved layout, block layout within 1.5% on token counts).
+
+| Arabic share | Falcon3-7B | Falcon3-Mamba-7B | Falcon-H1-7B | Falcon3 / H1 |
+| :--- | ---: | ---: | ---: | ---: |
+| 0% | 172 J | 165 J | 152 J | 1.14x |
+| 25% | 230 J | 261 J | 156 J | 1.47x |
+| 50% | 332 J | 359 J | 161 J | 2.06x |
+| 75% | 433 J | 459 J | 165 J | 2.62x |
+| 100% | 494 J | 552 J | 169 J | 2.93x |
+
+Energy tracks the prompt token count, which grows almost linearly with the Arabic share (H1 tokenizer +18% from English to Arabic, Falcon3-7B 3.3x, Falcon3-Mamba-7B 4.3x). The 0% and 100% rows reproduce the table above within -6% to +2%. Limits: sentence-level mixing, not code-switching inside a sentence; decode length is fixed, so summary quality is not measured. Data: `results/phase3/e3m_mixed_content.json`, `data/parallel_prompts/mixed_token_counts.json`.
+
 ## Repository layout
 
 ```text
@@ -82,6 +96,7 @@ results/
   benchmark_*.json          Phase 1: crossover, quant-ablation, vLLM-vs-eager (n=5), smoke
   raw_50hz_*_traces.json    50 Hz NVML power traces
   phase2/                   Phase 2 / 2b: capacity, batching, Arabic/English, FP8, profiler, 4-bit
+  phase3/                   Phase 3: mixed Arabic-English energy per document
   plots/                    Figures (PNG and PDF)
   private/                  Generated summaries (gitignored, never published)
 data/parallel_prompts/      FLORES+ manifest: sentence IDs and counts only, no text
@@ -89,6 +104,7 @@ src/
   modal_benchmark.py        Phase 1 HF eager: crossover, quant-ablation, smoke (modes)
   modal_vllm_benchmark.py   Phase 1 vLLM CUDA-graph benchmark
   modal_vllm_batching.py    Phase 2: capacity, batching, Arabic/English, FP8, 4-bit, judge (stages)
+  mixed_language_tokens.py  Phase 3: token counts for mixed Arabic-English documents (CPU)
   modal_eager_profiler.py   Phase 2: torch.profiler trace of eager decode
   modal_ttft_rerun.py       H1 TTFT re-run with per-trial values
   build_parallel_prompt_set.py  Builds the FLORES+ manifest (text stays local)
@@ -120,6 +136,8 @@ python src/plot_results.py results/benchmark_crossover.json                   # 
 for s in smoke capacity sweep mamba_ext diff followup mamba_long content fp8 capsens int4 int4h1 summaries judge; do
   modal run src/modal_vllm_batching.py --stage $s
 done
+python src/mixed_language_tokens.py              # Phase 3 token counts (CPU, needs HF_TOKEN for FLORES+)
+modal run src/modal_vllm_batching.py --stage mixed   # Phase 3 energy per mixed document
 modal run src/modal_eager_profiler.py            # eager profiler traces
 modal run src/modal_ttft_rerun.py::ttft_rerun    # H1 TTFT re-run
 python src/analyze_eager_traces.py && python src/analyze_phase2b.py && python src/plot_phase2.py
