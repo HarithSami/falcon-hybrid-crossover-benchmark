@@ -68,6 +68,7 @@ vllm_image = (
         remote_path="/root/vllm_energy_mfu_profiler.py",
     )
     .add_local_file("src/build_parallel_prompt_set.py", remote_path="/root/build_parallel_prompt_set.py")
+    .add_local_file("src/mixed_language_tokens.py", remote_path="/root/mixed_language_tokens.py")
     .add_local_file("data/parallel_prompts/manifest.json", remote_path="/root/parallel_manifest.json")
     # E4 reads EVAL_QUALITY_CORPUS from here with ast (the module itself is never imported)
     .add_local_file("src/modal_benchmark.py", remote_path="/root/phase1_benchmark_src.py")
@@ -557,6 +558,116 @@ def run_content_matched(arch_label: str, model_id: str, group: str, num_trials: 
 
 
 # ---------------------------------------------------------------------------
+# E3m: mixed Arabic-English documents (same FLORES+ sentences, per-sentence language mix)
+# ---------------------------------------------------------------------------
+@app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=3 * 3600,
+              single_use_containers=True)
+def run_mixed_content(arch_label: str, model_id: str, group: str, shares: list[float],
+                      num_trials: int = 3, max_num_seqs: int = 64, tag: str = "") -> dict[str, Any]:
+    """Same protocol as run_content_matched, but each document picks every sentence in
+    Arabic or English (interleaved layout) so that `share` of the sentences are Arabic.
+    share=0 and share=1 reproduce the E3 English and Arabic documents (internal control).
+    The instruction is in the majority language (English at 50%)."""
+    import gc
+    import sys
+
+    sys.path.insert(0, "/root")
+    import torch
+    from transformers import AutoConfig
+    from vllm import SamplingParams
+    from build_parallel_prompt_set import INSTRUCTION, _join, _load_sentences
+    from mixed_language_tokens import arabic_mask
+    from vllm_energy_mfu_profiler import VLLMEnergyMFUProfiler
+
+    try:
+        volume.reload()
+    except Exception:
+        pass
+    manifest = json.loads(Path("/root/parallel_manifest.json").read_text(encoding="utf-8"))
+    sents = _load_sentences(os.environ.get("HF_TOKEN"), HF_CACHE_DIR)
+    mdocs = sorted((d for d in manifest["documents"] if d["group"] == group), key=lambda d: d["doc_idx"])
+    max_prompt = max(d["ar_prompt_tokens"][model_id] for d in mdocs)  # pure Arabic is the longest mix
+    max_model_len = max_prompt + 128 + 64
+
+    def build(share: float) -> tuple[list[str], int]:
+        lang = "ar" if share > 0.5 else "en"
+        prompts, chars = [], 0
+        for d in mdocs:
+            keys = [(k[0], int(k[1])) for k in d["sentence_keys"]]
+            mask = arabic_mask(len(keys), share, "interleaved")
+            text = _join([sents["ar" if a else "en"][k] for k, a in zip(keys, mask)])
+            chars += len(text)
+            prompts.append(text + INSTRUCTION[lang])
+        return prompts, chars
+
+    profiler = VLLMEnergyMFUProfiler(device_index=0, poll_interval_s=0.02)
+    idle_w = profiler.calibrate_idle_floor(duration_s=2.5)
+    hf_config = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
+    env = _env_metadata(profiler, _model_revision(model_id, hf_config))
+    llm = _build_llm(model_id, max_model_len, max_num_seqs)
+    _ = llm.generate([build(0.5)[0][0]] * 2, SamplingParams(temperature=0.0, max_tokens=8, ignore_eos=True),
+                     use_tqdm=False)
+    torch.cuda.synchronize()
+
+    def timed(prompts, n_tok):
+        sp = SamplingParams(temperature=0.0, max_tokens=n_tok, min_tokens=n_tok, ignore_eos=True)
+        torch.cuda.synchronize()
+        profiler.start()
+        outs = llm.generate(prompts, sp, use_tqdm=False)
+        torch.cuda.synchronize()
+        raw = profiler.stop_raw()
+        return raw, outs
+
+    rows = []
+    for share in shares:
+        prompts, in_chars = build(share)
+        n = len(prompts)
+        acc: dict[str, list[float]] = {k: [] for k in ("pre_s", "pre_j", "dec_j_tok", "e2e_s", "e2e_j")}
+        prompt_tokens = None
+        for trial in range(num_trials):
+            order = (1, 128) if trial % 2 == 0 else (128, 1)
+            res = {k: timed(prompts, k) for k in order}
+            (rp, _op), (rl, ol) = res[1], res[128]
+            prompt_tokens = sum(len(o.prompt_token_ids) for o in ol)
+            acc["pre_s"].append(rp["duration_s"])
+            acc["pre_j"].append(rp["total_joules"])
+            acc["dec_j_tok"].append((rl["total_joules"] - rp["total_joules"]) / (n * 127))
+            acc["e2e_s"].append(rl["duration_s"])
+            acc["e2e_j"].append(rl["total_joules"])
+        ms = {k: _mean_std(v, 4) for k, v in acc.items()}
+        row = {
+            "arch_label": arch_label, "model_id": model_id, "group": group, "arabic_share": share,
+            "n_docs": n, "input_chars_total": in_chars, "prompt_tokens_total": prompt_tokens,
+            "max_model_len": max_model_len, "max_num_seqs": max_num_seqs, "num_trials": num_trials,
+            "prefill_s": ms["pre_s"][0], "prefill_s_std": ms["pre_s"][1],
+            "prefill_j": ms["pre_j"][0], "prefill_j_std": ms["pre_j"][1],
+            "decode_j_per_token": ms["dec_j_tok"][0],
+            "e2e_s_128tok": ms["e2e_s"][0], "e2e_j_128tok": ms["e2e_j"][0], "e2e_j_128tok_std": ms["e2e_j"][1],
+            "e2e_j_per_doc": round(ms["e2e_j"][0] / n, 3),
+            "docs_per_hour": round(n / ms["e2e_s"][0] * 3600, 1),
+            "idle_watts": round(idle_w, 2), "environment": env,
+        }
+        rows.append(row)
+        print(f"  [{model_id.split('/')[1]} {group} ar={share:.2f}] tokens={prompt_tokens} "
+              f"prefill={ms['pre_s'][0]:.1f}s e2e={ms['e2e_s'][0]:.1f}s {row['e2e_j_per_doc']:.1f} J/doc")
+
+    profiler.shutdown()
+    del llm
+    gc.collect()
+    torch.cuda.empty_cache()
+    out = {"records": rows}
+    if tag:
+        try:
+            d = Path(f"{CACHE_DIR}/results/phase3")
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"e3m_{tag}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+            volume.commit()
+        except Exception as e:
+            print(f"[warn] volume save failed: {e}")
+    return out
+
+
+# ---------------------------------------------------------------------------
 # E2b: decode measured by differencing two decode lengths (independent review fix)
 # ---------------------------------------------------------------------------
 @app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=4 * 3600,
@@ -992,10 +1103,33 @@ def run_judge(summary_files: list[str]) -> dict[str, Any]:
 
 # ---------------------------------------------------------------------------
 @app.local_entrypoint()
-def main(stage: str = "smoke", only: str = ""):
+def main(stage: str = "smoke", only: str = "", trials: int = 3):
     """--only filters the capacity stage, e.g. --only H1-7B:16384 (substring:ctx)."""
     out_dir = Path("results/phase2")
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if stage in ("mixed", "mixed-smoke"):
+        # E3m: ar16k documents at 0/25/50/75/100% Arabic, every model (--only = model substring).
+        out_dir = Path("results/phase3")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        smoke = stage == "mixed-smoke"
+        shares = [0.0, 0.5, 1.0] if smoke else [0.0, 0.25, 0.5, 0.75, 1.0]
+        jobs = [(label, mid, "ar16k", shares, 1 if smoke else trials, 64, "" if smoke else mid.split("/")[-1])
+                for label, mid, _w in SEVEN_B_TRIAD if not only or only in mid]
+        outs = list(run_mixed_content.starmap(jobs, return_exceptions=True))
+        records, failed = [], []
+        for job, o in zip(jobs, outs):
+            if isinstance(o, dict):
+                records.extend(o["records"])
+            else:
+                failed.append({"model": job[1], "error": str(o)[:2000]})
+        path = out_dir / ("e3m_smoke.json" if smoke else "e3m_mixed_content.json")
+        path.write_text(json.dumps({"records": records, "failed": failed}, indent=2, ensure_ascii=False),
+                        encoding="utf-8")
+        print(f"\nSaved {path} ({len(records)} rows, {len(failed)} failed jobs)")
+        for f in failed:
+            print(f"  FAILED {f['model']}: {f['error'][:300]}")
+        return
 
     if stage == "smoke":
         label, mid, w = SEVEN_B_TRIAD[2]
