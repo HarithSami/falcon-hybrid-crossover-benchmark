@@ -668,6 +668,148 @@ def run_mixed_content(arch_label: str, model_id: str, group: str, shares: list[f
 
 
 # ---------------------------------------------------------------------------
+# E5: tail latency under open-loop Poisson arrivals (async engine)
+# ---------------------------------------------------------------------------
+@app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=3 * 3600,
+              single_use_containers=True)
+def run_latency(arch_label: str, model_id: str, ctx_len: int, abs_rates: list[float],
+                rel_rates: list[float], n_req: int, repeats: int, n_cal: int = 32,
+                max_num_seqs: int = 64, tag: str = "") -> dict[str, Any]:
+    """Requests of ctx_len synthetic tokens and 128 generated tokens arrive as a Poisson process.
+    Always starts with a burst calibration (n_cal requests at t=0, repeated twice): saturation
+    throughput in req/s. Then, for each rate (abs_rates in req/s; rel_rates as a fraction of the
+    measured burst throughput), runs `repeats` open-loop runs of n_req requests. Latency is measured
+    client-side from each request's scheduled arrival: TTFT = first token, TPOT = mean gap after it,
+    E2E = last token. Energy is the NVML counter over the whole run window (idle gaps included)."""
+    import asyncio
+    import gc
+    import sys
+
+    sys.path.insert(0, "/root")
+    import torch
+    from transformers import AutoConfig
+    from vllm import SamplingParams
+    from vllm.engine.arg_utils import AsyncEngineArgs
+    from vllm.sampling_params import RequestOutputKind
+    try:
+        from vllm.v1.engine.async_llm import AsyncLLM
+    except ImportError:  # pragma: no cover
+        from vllm import AsyncLLMEngine as AsyncLLM
+    from vllm_energy_mfu_profiler import VLLMEnergyMFUProfiler
+
+    try:
+        volume.reload()
+    except Exception:
+        pass
+    profiler = VLLMEnergyMFUProfiler(device_index=0, poll_interval_s=0.02)
+    idle_w = profiler.calibrate_idle_floor(duration_s=2.5)
+    hf_config = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
+    env = _env_metadata(profiler, _model_revision(model_id, hf_config))
+    max_model_len = ctx_len + DECODE_TOKENS + 64
+    sp = SamplingParams(temperature=0.0, max_tokens=DECODE_TOKENS, min_tokens=DECODE_TOKENS,
+                        ignore_eos=True, output_kind=RequestOutputKind.DELTA)
+
+    def prompt_ids(uid: int) -> list[int]:
+        return [300 + ((i * 7 + uid * 131) % 8000) for i in range(ctx_len)]
+
+    async def main_async() -> dict[str, Any]:
+        engine = AsyncLLM.from_engine_args(AsyncEngineArgs(
+            model=model_id, trust_remote_code=True, dtype="bfloat16", max_model_len=max_model_len,
+            max_num_seqs=max_num_seqs, max_num_batched_tokens=max_model_len,
+            gpu_memory_utilization=GPU_MEM_UTIL, enforce_eager=False, enable_prefix_caching=False,
+            disable_log_stats=False))
+        counter = [0]
+
+        async def one(offset: float, t0: float) -> dict[str, float]:
+            counter[0] += 1
+            uid = counter[0]
+            await asyncio.sleep(max(0.0, t0 + offset - time.perf_counter()))
+            first = last = None
+            n_tok = 0
+            async for out in engine.generate({"prompt_token_ids": prompt_ids(uid)}, sp, f"r{uid}"):
+                now = time.perf_counter()
+                k = len(out.outputs[0].token_ids)
+                if k and first is None:
+                    first = now
+                n_tok += k
+                last = now
+            arrive = t0 + offset
+            return {"offset_s": round(offset, 4), "ttft_s": round(first - arrive, 4),
+                    "e2e_s": round(last - arrive, 4),
+                    "tpot_s": round((last - first) / max(n_tok - 1, 1), 5), "tokens": n_tok}
+
+        async def run_once(offsets: list[float]) -> tuple[list[dict[str, float]], dict[str, Any]]:
+            torch.cuda.synchronize()
+            t0 = time.perf_counter() + 0.05
+            profiler.start()
+            reqs = await asyncio.gather(*[one(o, t0) for o in offsets])
+            torch.cuda.synchronize()
+            raw = profiler.stop_raw()
+            return list(reqs), raw
+
+        # warm-up (graph capture is done at init; this warms the scheduler/allocator)
+        await run_once([0.0] * 4)
+
+        # burst calibration: saturation throughput
+        burst = []
+        for _ in range(2):
+            reqs, raw = await run_once([0.0] * n_cal)
+            burst.append({"req_per_s": n_cal / raw["duration_s"], "duration_s": raw["duration_s"],
+                          "total_joules": raw["total_joules"],
+                          "j_per_token": raw["total_joules"] / (n_cal * DECODE_TOKENS)})
+        sat = sum(b["req_per_s"] for b in burst) / len(burst)
+        print(f"  [{model_id.split('/')[1]} ctx={ctx_len}] burst saturation {sat:.3f} req/s "
+              f"({[round(b['req_per_s'], 3) for b in burst]})")
+
+        runs = []
+        rates = [float(r) for r in abs_rates] + [round(sat * f, 4) for f in rel_rates]
+        for rate in rates:
+            for rep in range(repeats):
+                rng = random.Random(1000 * ctx_len + int(rate * 1000) * 10 + rep)
+                t, offsets = 0.0, []
+                for _ in range(n_req):
+                    t += rng.expovariate(rate)
+                    offsets.append(t)
+                reqs, raw = await run_once(offsets)
+                ttft = sorted(r["ttft_s"] for r in reqs)
+                e2e = sorted(r["e2e_s"] for r in reqs)
+                p95 = lambda v: v[min(len(v) - 1, math.ceil(0.95 * len(v)) - 1)]  # noqa: E731
+                runs.append({
+                    "rate_req_s": rate, "load_vs_burst": round(rate / sat, 3), "repeat": rep, "n_req": n_req,
+                    "duration_s": round(raw["duration_s"], 2), "total_joules": round(raw["total_joules"], 1),
+                    "mean_watts": round(raw["mean_watts"], 2),
+                    "j_per_token_window": round(raw["total_joules"] / (n_req * DECODE_TOKENS), 4),
+                    "achieved_req_per_s": round(n_req / raw["duration_s"], 4),
+                    "ttft_p50_s": ttft[len(ttft) // 2], "ttft_p95_s": p95(ttft),
+                    "e2e_p50_s": e2e[len(e2e) // 2], "e2e_p95_s": p95(e2e),
+                    "requests": reqs,
+                })
+                print(f"  [{model_id.split('/')[1]} ctx={ctx_len}] rate={rate:.3f} ({rate / sat:.2f}x) rep={rep} "
+                      f"ttft p50/p95={runs[-1]['ttft_p50_s']:.2f}/{runs[-1]['ttft_p95_s']:.2f}s "
+                      f"e2e p95={runs[-1]['e2e_p95_s']:.1f}s J/tok={runs[-1]['j_per_token_window']:.3f} "
+                      f"dur={raw['duration_s']:.0f}s")
+        engine.shutdown()
+        return {"burst": burst, "sat_req_per_s": sat, "runs": runs}
+
+    res = asyncio.run(main_async())
+    profiler.shutdown()
+    gc.collect()
+    torch.cuda.empty_cache()
+    out = {"arch_label": arch_label, "model_id": model_id, "context_length": ctx_len,
+           "decode_tokens": DECODE_TOKENS, "max_num_seqs": max_num_seqs, "n_req": n_req, "repeats": repeats,
+           "idle_watts": round(idle_w, 2), "environment": env, **res}
+    if tag:
+        try:
+            d = Path(f"{CACHE_DIR}/results/phase3")
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"e5_{tag}.json").write_text(json.dumps(out), encoding="utf-8")
+            volume.commit()
+        except Exception as e:
+            print(f"[warn] volume save failed: {e}")
+    return out
+
+
+# ---------------------------------------------------------------------------
 # E2b: decode measured by differencing two decode lengths (independent review fix)
 # ---------------------------------------------------------------------------
 @app.function(gpu="L4", cpu=4.0, memory=32768, volumes={CACHE_DIR: volume}, timeout=4 * 3600,
@@ -1107,6 +1249,46 @@ def main(stage: str = "smoke", only: str = "", trials: int = 3):
     """--only filters the capacity stage, e.g. --only H1-7B:16384 (substring:ctx)."""
     out_dir = Path("results/phase2")
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if stage in ("latency-smoke", "latency-cal", "latency"):
+        # E5: open-loop Poisson arrivals, 128 output tokens. --only = model substring.
+        out_dir = Path("results/phase3")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        models = [(l, m) for l, m, _w in SEVEN_B_TRIAD if not only or only in m]
+        ctxs = (2048, 8192)
+        n_req = {2048: 64, 8192: 40}
+        reps = {2048: 3, 8192: 2}
+        if stage == "latency-smoke":  # one short open-loop point at 0.5x the measured burst throughput
+            jobs = [(l, m, 2048, [], [0.5], 16, 1, 16, 64, "") for l, m in models]
+            name = "e5_latency_smoke.json"
+        elif stage == "latency-cal":  # burst calibration only
+            jobs = [(l, m, c, [], [], 1, 1, 32, 64, f"cal_{m.split('/')[-1]}_{c}") for l, m in models for c in ctxs]
+            name = "e5_latency_cal.json"
+        else:
+            cal = json.loads((out_dir / "e5_latency_cal.json").read_text(encoding="utf-8"))
+            f3 = {r["context_length"]: r["sat_req_per_s"] for r in cal["records"] if "Falcon3-7B" in r["model_id"]}
+            jobs = []
+            for l, m in models:
+                for c in ctxs:  # common absolute rates per context, as fractions of Falcon3-7B's saturation
+                    rates = [round(f3[c] * f, 4) for f in (0.5, 0.75, 0.9, 1.1, 1.3)]
+                    jobs.append((l, m, c, rates, [], n_req[c], reps[c], 32, 64, f"{m.split('/')[-1]}_{c}"))
+                    print(f"[latency] {m.split('/')[-1]} ctx={c} rates={rates}")
+            name = "e5_latency.json"
+        outs = list(run_latency.starmap(jobs, return_exceptions=True))
+        records, failed = [], []
+        for job, o in zip(jobs, outs):
+            if isinstance(o, dict):
+                records.append(o)
+            else:
+                failed.append({"model": job[1], "ctx": job[2], "error": str(o)[:2000]})
+        path = out_dir / name
+        path.write_text(json.dumps({"records": records, "failed": failed}, ensure_ascii=False), encoding="utf-8")
+        print(f"\nSaved {path} ({len(records)} jobs, {len(failed)} failed)")
+        for r in records:
+            print(f"  {r['model_id'].split('/')[1]:28s} ctx={r['context_length']:5d} burst sat {r['sat_req_per_s']:.3f} req/s")
+        for f in failed:
+            print(f"  FAILED {f['model']} ctx={f['ctx']}: {f['error'][:300]}")
+        return
 
     if stage in ("mixed", "mixed-smoke"):
         # E3m: ar16k documents at 0/25/50/75/100% Arabic, every model (--only = model substring).
