@@ -153,7 +153,7 @@ Protocol: synthetic token-ID prompts, all B requests submitted at once, greedy, 
 
   Same content, every model scores lower in Arabic, but the 384-token cap confounds this: it allows ~490 Arabic characters for Falcon3 and ~380 for Mamba vs ~1,800 in English, the judge was not told about it, and it was hit by 97% of H1's Arabic summaries vs 53% English (Mamba 97% vs 75%; Falcon3 28% vs 19%). H1 leads clearly on Arabic coverage (2.75 ± 0.12 vs 1.34 ± 0.10); its faithfulness lead (3.56 vs 3.03) is within ~1.6 SE, Falcon3 scores higher on Arabic fluency and language, and 11/32 of H1's Arabic summaries switch to English part-way. Falcon3's Arabic summaries mostly restate the opening. Mamba scores ≤1.6/5 on faithfulness in both languages, so its per-token energy lead does not come with usable output. One LLM judge, no human check; FLORES+ documents are concatenated unrelated sentences.
 
-Not claimed: TTFT/latency under realistic arrivals (all requests are submitted at once; the TPOT plot excludes prefill stalls and queueing), dialectal Arabic, or human-validated summary quality.
+Not claimed: TTFT/latency under realistic arrivals in the paper's batched runs (all requests are submitted at once; the TPOT plot excludes prefill stalls and queueing; a limited open-loop test is in section 3d), dialectal Arabic, or human-validated summary quality.
 
 ## 3c. Phase 3: mixed Arabic-English documents (2026-12-17, vLLM 0.32.0, same L4; not in the paper)
 `src/mixed_language_tokens.py` and `modal_vllm_batching.py --stage mixed`. The 12 `ar16k` FLORES+ documents, each sentence taken in Arabic or English so that 0/25/50/75/100% of sentences are Arabic (interleaved; the block layout changes token counts by under 1.5%). Same protocol as E3: all documents at once, 128 generated tokens, n=3. Instruction in the majority language (English at 50%).
@@ -167,6 +167,25 @@ Not claimed: TTFT/latency under realistic arrivals (all requests are submitted a
 | 100% | 149,848 / 494.2 | 196,197 / 551.5 | 55,632 / 168.7 |
 
 Controls: the 0% and 100% rows reproduce E3 (identical token counts) with energy per document within +1.8%/+1.6% (H1), -3.7%/-1.6% (Falcon3-7B) and -4.9%/-5.9% (Falcon3-Mamba-7B), consistent with the cross-container drift in section 0. Documents per hour: H1 1,707 to 1,532; Falcon3-7B 1,502 to 522; Falcon3-Mamba-7B 1,567 to 468. Limits: sentence-level mixing, not code-switching inside a sentence; fixed decode length, so no quality measurement; one container per model.
+
+## 3d. Phase 3: tail latency under open-loop Poisson arrivals (2026-12-20, vLLM 0.32.0, same L4; not in the paper)
+`modal_vllm_batching.py --stage latency-cal` then `--stage latency`; `src/analyze_latency.py`. Async engine, max_num_seqs=64, no prefix caching, synthetic token-ID prompts of 2,048 or 8,192 tokens, 128 forced output tokens. Each container first measures burst saturation (32 requests at t=0, twice), then runs Poisson arrivals at five common absolute rates per context: 0.5, 0.75, 0.9, 1.1 and 1.3x Falcon3-7B's burst saturation. 64 requests per run at 2K (3 repeats, 192 per point) and 40 at 8K (2 repeats, 80 per point). Latency is client-side from each request's scheduled arrival; energy is the NVML counter over the whole run window, idle gaps included. Arrival sequences are identical across models at a given rate.
+
+Burst saturation (req/s): 2K Falcon3-7B 0.862, Falcon3-Mamba-7B 0.745, H1 0.813; 8K 0.220 / 0.264 / 0.253 (J/token in the burst: 2K 0.65 / 0.75 / 0.69; 8K 2.55 / 2.12 / 2.22).
+
+8K, pooled over repeats (TTFT p95 s / TPOT p95 ms / end-to-end p95 s / J per token over the window):
+
+| Rate (req/s) | Falcon3-7B | Falcon3-Mamba-7B | Falcon-H1-7B |
+|---|---|---|---|
+| 0.110 | 4.6 / 152 / 21.9 / 4.83 | 9.7 / 208 / 33.1 / 4.83 | 5.2 / 180 / 25.5 / 4.88 |
+| 0.165 | 22.6 / 157 / 41.1 / 3.00 | 19.7 / 564 / 80.0 / 2.93 | 13.0 / 276 / 41.6 / 2.93 |
+| 0.198 | 34.0 / 156 / 50.9 / 2.81 | 20.1 / 917 / 125.7 / 2.59 | 16.9 / 279 / 51.5 / 2.60 |
+| 0.242 | 36.0 / 156 / 48.1 / 2.85 | 30.3 / 458 / 72.9 / 2.79 | 26.0 / 267 / 52.4 / 2.76 |
+| 0.286 | 56.4 / 157 / 73.3 / 2.66 | 31.5 / 998 / 138.6 / 2.33 | 35.4 / 280 / 62.1 / 2.37 |
+
+2K: Falcon3-7B has the lowest TTFT p95 at every rate (1.33 to 8.63 s vs H1 1.73 to 12.0 s and Mamba 4.0 to 10.4 s over 0.43-1.12 req/s); TPOT p95 is 134-182 ms (Falcon3-7B), 161-201 ms (H1) and 210-500 ms (Mamba); J/token over the window falls from 1.47 to 0.65 and the models are within about 4% of each other.
+
+Reading: H1's larger concurrent-sequence capacity cuts queueing at 8K near saturation (TTFT p95 25-50% lower than Falcon3-7B once load reaches about 0.165 req/s), but it runs larger batches, so its TPOT p95 is about 1.8x higher (about 275 vs 155 ms) and end-to-end p95 is about equal until overload (62 vs 73 s at 0.286 req/s). Falcon3-Mamba-7B has the worst tails, plausibly because its slower prefill stalls decoding (not tested). Limits: the 8K points rest on 80 requests and some curves are not monotonic; rates above a model's saturation give finite-run values that depend on the request count; synthetic prompts and fixed output length; one container per model; TTFT is client-side. Energy per token over the window is dominated by load (idle power spread over tokens), not by model.
 
 ## 4. Idle power reconciliation
 Pre-load idle floor per container: Falcon3 13.5–16.4 W; Mamba 33.4–35.4 W; H1 29.9–35.3 W (varies by container start state). Post-load idle (weights + CUDA context resident): 36.1–43.6 W in the HF containers, 44.4 W in the vLLM containers. Older documents' 16.16 W / 18.28–19.51 W values are from different containers in v1. Because the floor is container-dependent, dynamic J/tok is not compared across models.

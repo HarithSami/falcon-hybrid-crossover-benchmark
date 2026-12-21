@@ -86,6 +86,27 @@ Same FLORES+ sentences as above, but each sentence is taken in Arabic or English
 
 Energy tracks the prompt token count, which grows almost linearly with the Arabic share (H1 tokenizer +18% from English to Arabic, Falcon3-7B 3.3x, Falcon3-Mamba-7B 4.3x). The 0% and 100% rows reproduce the table above within -6% to +2%. Limits: sentence-level mixing, not code-switching inside a sentence; decode length is fixed, so summary quality is not measured. Data: `results/phase3/e3m_mixed_content.json`, `data/parallel_prompts/mixed_token_counts.json`.
 
+### Tail latency under Poisson arrivals (Phase 3, not in the paper)
+
+Requests of 2K or 8K input tokens (128 output) arrive as an open-loop Poisson stream at five rates per context, set as 0.5-1.3x Falcon3-7B's measured saturation so all models face the same traffic. 192 requests per point at 2K (3 repeats) and 80 at 8K (2 repeats); latency is measured client-side from each request's scheduled arrival.
+
+| 8K input, arrival rate (req/s) | 0.11 | 0.165 | 0.198 | 0.242 | 0.286 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| TTFT p95, Falcon3-7B (s) | 4.6 | 22.6 | 34.0 | 36.0 | 56.4 |
+| TTFT p95, Falcon-H1-7B (s) | 5.2 | 13.0 | 16.9 | 26.0 | 35.4 |
+| TPOT p95, Falcon3-7B / H1 (ms) | 152 / 180 | 157 / 276 | 156 / 279 | 156 / 267 | 157 / 280 |
+| End-to-end p95, Falcon3-7B / H1 (s) | 21.9 / 25.5 | 41.1 / 41.6 | 50.9 / 51.5 | 48.1 / 52.4 | 73.3 / 62.1 |
+
+![Phase 3 latency](results/plots/phase3_latency.png)
+
+*Figure 3: p95 TTFT, p95 TPOT and energy per token over the run window vs arrival rate (top 2K, bottom 8K).*
+
+- Burst saturation (req/s): 2K 0.862 / 0.745 / 0.813 and 8K 0.220 / 0.264 / 0.253 for Falcon3-7B / Falcon3-Mamba-7B / H1, matching the paper's end-to-end gaps.
+- At 8K, H1 queues 25-50% less near saturation (the capacity effect), but its p95 time per output token is about 1.8x higher because it batches more sequences, so end-to-end p95 is about equal until overload. At 2K Falcon3-7B has the lowest tails at every load.
+- Falcon3-Mamba-7B has the worst tails (8K TPOT p95 0.5-1.0 s, end-to-end p95 up to 139 s).
+- Energy per token over the window (idle gaps included) falls from about 4.9 to 2.4 J at 8K as load rises, and the three models stay within about 0-11% of each other.
+- Limits: the 8K curves are noisy (80 requests per point; some are not monotonic), rates above saturation give finite-run numbers that depend on the request count, prompts are synthetic with fixed 128-token outputs, one container per model, TTFT is client-side. Data: `results/phase3/e5_latency*.json`.
+
 ## Repository layout
 
 ```text
@@ -138,6 +159,8 @@ for s in smoke capacity sweep mamba_ext diff followup mamba_long content fp8 cap
 done
 python src/mixed_language_tokens.py              # Phase 3 token counts (CPU, needs HF_TOKEN for FLORES+)
 modal run src/modal_vllm_batching.py --stage mixed   # Phase 3 energy per mixed document
+modal run src/modal_vllm_batching.py --stage latency-cal && modal run src/modal_vllm_batching.py --stage latency
+python src/analyze_latency.py                    # Phase 3 tail latency table and figure
 modal run src/modal_eager_profiler.py            # eager profiler traces
 modal run src/modal_ttft_rerun.py::ttft_rerun    # H1 TTFT re-run
 python src/analyze_eager_traces.py && python src/analyze_phase2b.py && python src/plot_phase2.py
@@ -171,7 +194,7 @@ print(report.to_dict())
 
 ## Limitations
 
-- Phase 1 is batch size 1. Batched results use one workload shape (synthetic token-ID prompts, all requests at once, equal lengths, one prefill per scheduler step), measure steady-state decode rather than latency under realistic arrivals, and have within-container standard deviations only; across containers large-batch throughput moved by up to ~9%.
+- Phase 1 is batch size 1. Batched results use one workload shape (synthetic token-ID prompts, all requests at once, equal lengths, one prefill per scheduler step), measure steady-state decode rather than latency under realistic arrivals (the Phase 3 section above adds a limited open-loop latency test), and have within-container standard deviations only; across containers large-batch throughput moved by up to ~9%.
 - The HF eager and vLLM runs used different software stacks (see Reproduce). The launch-overhead attribution rests on a profiler trace from a host slower than Phase 1's, so the exact idle share is host-dependent; `torch.compile` was not tested.
 - MBU is an analytical estimate from weight and state bytes, not a hardware counter. The 200-item benchmark has a binomial SE of 1.7-3.5% and detects functional breakage, not small differences; KL on the 24-passage corpus is the primary sensitivity metric.
 - Summary quality is one LLM judge, no human validation, Modern Standard Arabic news text built from concatenated unrelated sentences, and a 384-token cap that disadvantages Arabic. Dialectal Arabic is not tested.
